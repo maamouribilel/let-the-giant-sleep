@@ -56,7 +56,7 @@ export function createTickle(game) {
     icon: 'dandelion',
 
     task() {
-      return { step: 'Shake the dandelion while she breathes OUT', goal: { x: STEM.x, z: STEM.z, name: 'the dandelion', onFoot: true }, count: { have: shakes, of: 3 } };
+      return { step: 'Shake the dandelion while she breathes OUT', goal: { x: STEM.x, z: STEM.z, name: 'the dandelion' }, count: { have: shakes, of: 3 } };
     },
 
     * offers() {

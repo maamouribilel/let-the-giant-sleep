@@ -146,11 +146,8 @@ export function evenly(line, gap) {
   return out;
 }
 
-/** Pim can climb what the bed cannot: the last stretch to somewhere you must walk to may be this long, and steep. */
-const SCRAMBLE = 80;
-
 /** The way from one point to another: { points: [{ x, z, at }], length, loud } or null. `loud` is metres of it she would feel. */
-export function planRoute(ax, az, bx, bz, quick, onFoot = false) {
+export function planRoute(ax, az, bx, bz, quick) {
   const [ac, ar] = cellOf(ax, az);
   const [bc, br] = cellOf(bx, bz);
   const start = ar * COLS + ac;
@@ -179,8 +176,7 @@ export function planRoute(ax, az, bx, bz, quick, onFoot = false) {
       const slope = (levels[n] - levels[k]) / s.length;
       // Over 1.1 the bed is only just climbing, so a step like that is a last resort.
       const steep = Math.max(Math.abs(slope) * 0.8, climbs[k * STEPS.length + i]);
-      const most = onFoot && Math.hypot(nc - bc, nr - br) * CELL < SCRAMBLE ? 1.6 : 1.1;
-      const hill = (steep > 0.55 ? (steep - 0.55) * 6 : 0) + (steep > most ? 12 + (steep - most) * 40 : 0);
+      const hill = (steep > 0.55 ? (steep - 0.55) * 6 : 0) + (steep > 1.1 ? 12 + (steep - 1.1) * 40 : 0);
       const next = cost[k] + s.length * ((price(k, quick) + price(n, quick)) / 2 + hill + Math.max(0, slope) * (quick ? 1.3 : 0.7));
       if (next < cost[n]) {
         cost[n] = next;
