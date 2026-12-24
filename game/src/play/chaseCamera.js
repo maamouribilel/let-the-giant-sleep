@@ -2,7 +2,26 @@
 // looks around; leave it alone on the bed and it drifts back behind.
 import * as THREE from 'three';
 import { angleDelta, clamp, damp, lerp, smoothstep } from '../util/math.js';
+import { trunksNear } from '../world/flora.js';
 import { heightAt } from '../world/land.js';
+
+/** Anything this wide is a building; thinner things are trees, and may pass between. */
+const BUILDING = 2.2;
+const ROOF = 11;
+
+/** How much of the way from `from` to `to` is free of buildings, 0.04 to 1. */
+function wayOut(from, to) {
+  for (let i = 1; i <= 14; i += 1) {
+    const t = i / 14;
+    const x = lerp(from.x, to.x, t);
+    const z = lerp(from.z, to.z, t);
+    if (lerp(from.y, to.y, t) > heightAt(x, z) + ROOF) continue;
+    for (const thing of trunksNear(x, z)) {
+      if (thing.r > BUILDING && Math.hypot(x - thing.x, z - thing.z) < thing.r + 0.35) return Math.max(0.04, (i - 1) / 14);
+    }
+  }
+  return 1;
+}
 
 export function createChaseCamera() {
   const eye = new THREE.PerspectiveCamera(58, 1, 0.3, 4200);
@@ -19,6 +38,7 @@ export function createChaseCamera() {
   const want = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
   let distance = 8;
+  let clear = 1;
   let fresh = true;
 
   /** Forget where the camera was: the next frame starts in place instead of flying there. */
@@ -77,6 +97,13 @@ export function createChaseCamera() {
       raise = Math.max(raise, (heightAt(px, pz) + 1.1 - py) / t);
     }
     eye.position.y += Math.max(0, raise);
+    // Nor inside a house: come in closer until nothing is in the way, then ease back out.
+    const open = wayOut(target, eye.position);
+    clear = fresh || open < clear ? open : damp(clear, open, 2.2, dt);
+    if (clear < 1) {
+      eye.position.lerpVectors(target, eye.position, clear);
+      eye.position.y += 3.6 * smoothstep(0.5, 0.1, clear); // back to a wall: look down from above instead
+    }
 
     chase.shake = Math.max(0, chase.shake - dt * 1.1);
     const s = chase.shake * chase.shake * 0.7;

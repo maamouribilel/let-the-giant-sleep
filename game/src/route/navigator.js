@@ -32,8 +32,8 @@ export function createNavigator(scene) {
       nav.calm = 1.5;
       return;
     }
-    nav.quiet = planRoute(x, z, goal.x, goal.z, false);
-    nav.quick = worthIt(planRoute(x, z, goal.x, goal.z, true));
+    nav.quiet = planRoute(x, z, goal.x, goal.z, false, goal.onFoot);
+    nav.quick = worthIt(planRoute(x, z, goal.x, goal.z, true, goal.onFoot));
     trail.show(nav.chosen());
     nav.calm = 1.5;
   };
@@ -48,11 +48,11 @@ export function createNavigator(scene) {
     const onQuick = nav.chosen() === nav.quick;
     const rest = { ...nav.chosen(), length: nav.left };
     if (onQuick) {
-      const quiet = planRoute(x, z, nav.goal.x, nav.goal.z, false);
+      const quiet = planRoute(x, z, nav.goal.x, nav.goal.z, false, nav.goal.onFoot);
       if (quiet && quiet.length * 0.95 > nav.left) nav.quiet = quiet;
       return;
     }
-    const quick = planRoute(x, z, nav.goal.x, nav.goal.z, true);
+    const quick = planRoute(x, z, nav.goal.x, nav.goal.z, true, nav.goal.onFoot);
     nav.quick = quick && quick.length < rest.length * 0.95 ? quick : null;
   }
   let sinceLook = 0;

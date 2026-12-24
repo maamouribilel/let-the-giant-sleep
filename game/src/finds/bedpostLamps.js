@@ -35,7 +35,7 @@ export function createBedpostLamps(game) {
             game.hud.banner(post.name, `Lit, ${lit} of 4. Everything lost in this quarter is on your map.`, 'lamp');
             game.autosave();
           } };
-        } else yield { x: post.ropeX, z: post.ropeZ, r: 5, from: 'foot', label: 'Slide down the rope (or jump, and hold Space to glide)', act: () => start(post, false) };
+        } else yield { x: post.ropeX, z: post.ropeZ, r: 5, from: 'foot', label: 'Slide down, or jump and hold Space', act: () => start(post, false) };
       }
     },
     step(dt) {

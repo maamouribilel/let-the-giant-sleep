@@ -49,8 +49,10 @@ async function open(renderer) {
   game.begin(saved);
   if (!shot) game.nav.hide();
 
-  // How sharply to draw: start at the screen's own sharpness, and ease off if frames come slowly.
-  let sharpness = Math.min(window.devicePixelRatio, 1.5);
+  // How sharply to draw: start at the screen's own sharpness, up to so many pixels, and ease off if
+  // frames come slowly.
+  const MOST_PIXELS = 2.4e6;
+  let sharpness = Math.min(window.devicePixelRatio, 1.5, Math.max(0.75, Math.sqrt(MOST_PIXELS / (window.innerWidth * window.innerHeight))));
   const resize = () => {
     const { innerWidth: w, innerHeight: h } = window;
     renderer.setPixelRatio(sharpness);
