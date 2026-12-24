@@ -219,7 +219,9 @@ export function createSailbed(scene) {
       const hold = 7.5 * surface.grip * (1 - 0.45 * smoothstep(14, 32, Math.abs(along)) * Math.abs(bed.steer));
       across = damp(across, 0, hold, dt);
       const turn = lerp(2.15, 0.95, smoothstep(4, 32, Math.abs(along))) * clamp(along / 3.2, -1, 1);
-      bed.heading -= bed.steer * turn * dt;
+      // Pedalling and getting nowhere: put a foot down and walk her round.
+      const foot = controls.throttle > 0 && bed.towing === 0 ? 0.9 * smoothstep(1.4, 0.2, Math.abs(along)) : 0;
+      bed.heading -= bed.steer * (turn + foot) * dt;
     } else {
       along += power * Math.max(0, tail) * 0.45 * Math.max(0, 1 - along / topSail) * dt;
       bed.heading -= bed.steer * 0.8 * dt;

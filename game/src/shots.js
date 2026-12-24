@@ -31,6 +31,14 @@ function ride(game, { x, z, heading, speed, up = 0 }) {
   game.nav.plan(x, z);
 }
 
+/** Put the player on foot, setting off. */
+function walk(game, { x, z, heading }) {
+  game.pim.placeAt(x, z, heading);
+  game.mode = 'foot';
+  game.nav.plan(x, z);
+  press('KeyW');
+}
+
 export const SCENES = {
   // Off the top of her knee on a breath in, with the whole of her ahead.
   cover: {
@@ -56,15 +64,15 @@ export const SCENES = {
       map.toggle(true);
     },
   },
-  // Dusk, and home through the village in the palm of her hand, with four of the five sheep aboard.
+  // On foot through the village in the palm of her hand, the bed left by the road with two sheep aboard.
   village: {
-    night: night('sheep', ['milk', 'tickle', 'foot'], ['palmstead', 'dairy', 'lips', 'nose', 'kneecap', 'tarn', 'pinwood', 'toes'], 12, { lamps: { southEast: true } }),
+    night: night('sheep', ['milk'], ['palmstead', 'dairy', 'lips', 'kneecap', 'pinwood'], 7, { lamps: { southEast: true } }),
     pose({ game, chase }) {
-      game.troubles.byId.sheep.load({ states: ['aboard', 'aboard', 'aboard', 'aboard', 'lost'] });
+      game.troubles.byId.sheep.load({ states: ['aboard', 'aboard', 'lost', 'lost', 'lost'] });
       setBreath(0.1);
-      ride(game, { x: 41, z: 338, heading: -0.05, speed: 11 });
-      press('KeyW');
-      chase.cut(-0.05, 0.2);
+      game.bed.placeAt(17, 417.5, 2.4);
+      walk(game, { x: 22, z: 425, heading: 3.1 });
+      chase.cut(3.1, 0.2);
       return 40;
     },
   },

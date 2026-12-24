@@ -113,9 +113,9 @@ function village(origin) {
   // The meeting hall is a brass thimble, the biggest there is.
   const hall = { solid: [piece(lathe([[4.7, 0], [4.8, 0.5], [4.3, 0.9], [3.9, 5.6], [3.2, 7.4], [1.7, 8.3], [0, 8.5]], 22), BRASS, { shade: 0.25 }), piece(box(1.6, 2.5, 0.4), WOOD, { at: [0, 1.6, 4.3] })], glow: [] };
   for (let i = 0; i < 9; i += 1) hall.glow.push(piece(ball(0.27, 1), '#ffcf77', { at: [Math.sin(i * 0.7) * 4.12, 4.4, Math.cos(i * 0.7) * 4.12] }));
-  add(hall, 6, -3);
-  addTrunk(origin.x + 6, origin.z - 3, 5);
-  for (const [x, z] of [[-10, 4], [-4, 12], [12, 9], [18, -4], [-8, -11], [5, -13]]) add(lampPost(), x, z);
+  add(hall, 16, 1, -0.9);
+  addTrunk(origin.x + 16, origin.z + 1, 5);
+  for (const [x, z] of [[-10, 4], [3, 12], [12, 9], [14, -7], [-8, -11], [4, -13]]) add(lampPost(), x, z);
   // Washing day.
   const line = { solid: [bar([-7, 0, 0], [-7, 3.4, 0], 0.08, WOOD), bar([7, 0, 0], [7, 3.4, 0], 0.08, WOOD), bar([-7, 3.3, 0], [7, 3.3, 0], 0.025, '#e9e0cf')], glow: [] };
   ['#efe6d6', '#d4504a', '#8fb7d6', '#e3a93c', '#efe6d6'].forEach((c, i) => line.solid.push(piece(box(1.7, 1.4 + (i % 2) * 0.5, 0.05), c, { at: [-4.9 + i * 2.4, 2.5 - (i % 2) * 0.25, 0], shade: 0.15 })));
