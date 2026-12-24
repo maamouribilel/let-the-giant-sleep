@@ -14,7 +14,8 @@ const HINTS = {
   move: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look around.<br>Your bed is just there. Press <kbd>E</kbd> beside it to climb on.',
   pedal: 'Hold <kbd>W</kbd> to pedal, <kbd>A</kbd> <kbd>D</kbd> to steer, <kbd>S</kbd> to brake.<br>Follow the lights to Elbow Dairy.',
   sail: 'Her breath is behind you!<br>Hold <kbd>Space</kbd> to raise the sheet and let it carry you.',
-  routes: 'There are always two ways: teal keeps to soft ground, amber cuts across bare skin.<br><kbd>1</kbd> quiet, <kbd>2</kbd> quick, <kbd>M</kbd> for the map.',
+  fly: 'She has sighed, and you are flying!<br><kbd>W</kbd> up, <kbd>S</kbd> down, <kbd>A</kbd> <kbd>D</kbd> to turn, <kbd>Space</kbd> to hurry.',
+  routes: 'There are often two ways: teal keeps to soft ground, amber cuts across bare skin.<br><kbd>1</kbd> quiet, <kbd>2</kbd> quick, <kbd>M</kbd> for the map.',
 };
 
 /** The eye: closed at 0, wide open at 1. */
@@ -132,13 +133,13 @@ export function createHud(portrait) {
       $('task-gauge').classList.toggle('warn', Boolean(task.gauge.warn) && task.gauge.value < task.gauge.warn);
     }
     const { nav } = game;
-    $('route-choice').hidden = !goal || nav.left < 30 || !nav.quiet || !nav.quick;
+    $('route-choice').hidden = !goal || nav.left < 30 || !nav.quiet;
     if (!$('route-choice').hidden) {
       const other = (route) => (route === nav.chosen() ? Math.round(nav.left) : Math.round(route.length));
       set('quiet-length', `${other(nav.quiet)} m`);
-      set('quick-length', `${other(nav.quick)} m${nav.quick.loud > 24 ? ', loud' : ''}`);
-      $('quiet-route').classList.toggle('chosen', !nav.preferQuick);
-      $('quick-route').classList.toggle('chosen', nav.preferQuick);
+      set('quick-length', nav.quick ? `${other(nav.quick)} m${nav.quick.loud > 24 ? ', loud' : ''}` : 'no short cut');
+      $('quiet-route').classList.toggle('chosen', nav.chosen() === nav.quiet);
+      $('quick-route').classList.toggle('chosen', nav.chosen() === nav.quick);
     }
   }
 
@@ -235,7 +236,8 @@ export function createHud(portrait) {
       const y = (0.5 - spot.y * 0.5) * window.innerHeight;
       const inCorner = (x < 500 && y < 270) || (x > window.innerWidth - 460 && y < 330) || (x < 520 && y > window.innerHeight - 170) || (x > window.innerWidth - 330 && y > window.innerHeight - 190);
       const clash = taken.some(([a, b]) => Math.abs(a - x) < 170 && Math.abs(b - y) < 44);
-      if (spot.z > 1 || Math.abs(spot.x) > 0.98 || Math.abs(spot.y) > 0.95 || inCorner || clash) {
+      const underBanner = bannerFor > 0 && y < window.innerHeight * 0.4;
+      if (spot.z > 1 || Math.abs(spot.x) > 0.98 || Math.abs(spot.y) > 0.95 || inCorner || clash || underBanner) {
         el.style.display = 'none';
         continue;
       }

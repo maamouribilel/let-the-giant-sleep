@@ -33,10 +33,29 @@ export function createNavigator(scene) {
       return;
     }
     nav.quiet = planRoute(x, z, goal.x, goal.z, false);
-    nav.quick = planRoute(x, z, goal.x, goal.z, true);
+    nav.quick = worthIt(planRoute(x, z, goal.x, goal.z, true));
     trail.show(nav.chosen());
     nav.calm = 1.5;
   };
+
+  /** A quick way that saves nothing is not a second way. */
+  function worthIt(route) {
+    return route && nav.quiet && route.length < nav.quiet.length * 0.95 ? route : null;
+  }
+
+  /** The way not taken keeps changing as you go: measure it again from here now and then. */
+  function lookAgain(x, z) {
+    const onQuick = nav.chosen() === nav.quick;
+    const rest = { ...nav.chosen(), length: nav.left };
+    if (onQuick) {
+      const quiet = planRoute(x, z, nav.goal.x, nav.goal.z, false);
+      if (quiet && quiet.length * 0.95 > nav.left) nav.quiet = quiet;
+      return;
+    }
+    const quick = planRoute(x, z, nav.goal.x, nav.goal.z, true);
+    nav.quick = quick && quick.length < rest.length * 0.95 ? quick : null;
+  }
+  let sinceLook = 0;
 
   /** Point at a new goal; the same goal again costs nothing. */
   nav.setGoal = (goal, x, z) => {
@@ -67,6 +86,11 @@ export function createNavigator(scene) {
     const progress = trail.step(time, x, z);
     nav.left = progress ? progress.left : nav.straight;
     if (settled && nav.calm < 0 && progress && progress.off > LOST) nav.plan(x, z);
+    sinceLook += dt;
+    if (sinceLook > 4 && settled && progress && !nav.goal.straight) {
+      sinceLook = 0;
+      lookAgain(x, z);
+    }
   };
   return nav;
 }

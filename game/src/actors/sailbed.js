@@ -59,11 +59,11 @@ function buildBed() {
 
   // Lantern on a crook at the back.
   hull.add(part([bar([0.92, 1.7, -1.72], [1.0, 2.7, -1.78], 0.03, '#4d4a55'), bar([1.0, 2.7, -1.78], [1.22, 2.76, -1.86], 0.03, '#4d4a55'), piece(tube(0.09, 0.15, 0.1, 8), '#4d4a55', { at: [1.22, 2.66, -1.86] })]));
-  const lantern = new THREE.Mesh(ball(0.15, 2), cloth({ color: '#ffd27a' }, { still: true, color: 'emissiveExtra += vec3(1.0, 0.62, 0.24) * mix(1.4, 5.0, uNight);' }));
+  const lantern = new THREE.Mesh(ball(0.15, 2), cloth({ color: '#ffd27a' }, { still: true, color: 'emissiveExtra += vec3(1.0, 0.62, 0.24) * mix(0.9, 2.6, uNight);' }));
   lantern.position.set(1.22, 2.5, -1.86);
   hull.add(lantern);
-  const light = new THREE.PointLight('#ffb45e', 0, 34, 1.6);
-  light.position.set(0.4, 3.0, -1.2);
+  const light = new THREE.PointLight('#ffc07a', 0, 30, 1.25);
+  light.position.set(1.5, 2.9, -2.6);
   hull.add(light);
 
   const wheels = [];
@@ -371,7 +371,7 @@ export function createSailbed(scene) {
     model.hull.position.y = bed.lean * 0.16 + Math.sin(time * 31) * shake;
     model.hull.rotation.set(0, 0, bed.grounded ? bed.steer * Math.min(1, Math.abs(bed.speed) / 20) * 0.09 : 0);
     shapeSail(model, bed.sail, bed.fill, time);
-    model.light.intensity = 60 * night;
+    model.light.intensity = 9 * night;
   };
 
   /** Where a rider sits, for the warden's pose. */

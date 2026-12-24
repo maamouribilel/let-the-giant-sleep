@@ -16,6 +16,7 @@ export function createLongSigh(game) {
     icon: 'moon',
 
     task() {
+      if (game.night.done) return { step: game.mode === 'fly' ? 'She is fast asleep. Fly wherever you like; E lands you when you are low' : 'She is fast asleep. Sail fast on a breath out and press Space to fly again', goal: null };
       return { step: waiting > 0 ? 'Hold on...' : 'Sail up to Lip Landing and raise your sheet', goal: waiting > 0 ? null : { ...LIPS, name: 'Lip Landing' } };
     },
 

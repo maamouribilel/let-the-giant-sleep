@@ -110,6 +110,10 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     bed.flying = true;
     bed.vy = 20;
     bed.speed = Math.max(bed.speed, 24);
+    if (!night.told.fly) {
+      night.told.fly = true;
+      hud.hint('fly');
+    }
   };
   game.finish = () => {
     game.ended = true;
@@ -262,7 +266,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       night.metres += Math.abs(bed.speed) * dt;
       Object.assign(game.at, { x: bed.x, y: bed.y, z: bed.z, heading: bed.heading, speed: bed.speed });
     } else if (game.mode === 'fly') {
-      bed.fly(dt, { steer: side, lift: -ahead, sail: input.held('sail') });
+      bed.fly(dt, { steer: side, lift: ahead, sail: input.held('sail') });
       night.metres += bed.speed * dt;
       Object.assign(game.at, { x: bed.x, y: bed.y, z: bed.z, heading: bed.heading, speed: bed.speed });
       if (bed.y < heightAt(bed.x, bed.z) + 7 && input.take('use')) {
