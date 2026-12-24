@@ -13,7 +13,13 @@ export const QUICK_COLOR = '#ffb13d';
 
 export function createTrail(scene) {
   const tint = { value: new THREE.Color(QUIET_COLOR) };
-  const lights = new THREE.InstancedMesh(ball(0.34, 1), cloth({ color: '#ffffff' }, { still: true, uniforms: { uTint: tint }, header: 'uniform vec3 uTint;', color: 'diffuseColor.rgb = uTint * 0.6; emissiveExtra += uTint * mix(1.5, 2.6, uNight);' }), LIGHTS);
+  const lights = new THREE.InstancedMesh(ball(0.27, 1), cloth({ color: '#ffffff' }, {
+    still: true,
+    uniforms: { uTint: tint },
+    header: 'uniform vec3 uTint;',
+    // White-hot in the middle, coloured at the rim, so it reads as a lamp and not as a disc.
+    color: 'vec3 lampEye = normalize(cameraPosition - vWorld); vec3 lampNormal = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz); float lampCore = pow(max(dot(lampEye, lampNormal), 0.0), 2.0); diffuseColor.rgb = uTint * 0.4; emissiveExtra += mix(uTint * 1.5, mix(uTint, vec3(1.0), 0.65) * 3.4, lampCore);',
+  }), LIGHTS);
   lights.frustumCulled = false;
   scene.add(lights);
 
@@ -22,7 +28,7 @@ export function createTrail(scene) {
     new THREE.ShaderMaterial({
       uniforms: { uTint: tint, uTime: { value: 0 } },
       vertexShader: 'varying float vUp; varying vec3 vN; varying vec3 vV; void main() { vUp = position.y / 150.0; vec4 v = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -v.xyz; gl_Position = projectionMatrix * v; }',
-      fragmentShader: 'uniform vec3 uTint; uniform float uTime; varying float vUp; varying vec3 vN; varying vec3 vV; void main() { float core = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float up = pow(1.0 - vUp, 1.6); gl_FragColor = vec4(uTint * core * up * (0.75 + 0.12 * sin(uTime * 2.0 - vUp * 30.0)), 1.0); }',
+      fragmentShader: 'uniform vec3 uTint; uniform float uTime; varying float vUp; varying vec3 vN; varying vec3 vV; void main() { float core = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float up = pow(max(1.0 - vUp, 0.0), 1.6); gl_FragColor = vec4(uTint * core * up * (0.75 + 0.12 * sin(uTime * 2.0 - vUp * 30.0)), 1.0); }',
       blending: THREE.AdditiveBlending,
       transparent: true,
       depthWrite: false,

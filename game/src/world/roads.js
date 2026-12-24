@@ -5,7 +5,7 @@ import { smoothstep } from '../util/math.js';
 export const ROAD_HALF_WIDTH = 3.6;
 
 const ROUTES = {
-  armRoad: [[34, 404], [0, 446], [-70, 444], [-160, 424], [-240, 392], [-306, 330], [-372, 262], [-424, 196], [-436, 128], [-430, 78], [-436, 40], [-452, 30], [-466, 38], [-486, 52], [-506, 44], [-517, 31]],
+  armRoad: [[34, 404], [0, 446], [-70, 444], [-160, 424], [-240, 392], [-306, 330], [-372, 262], [-424, 196], [-452, 150], [-486, 123], [-513, 117], [-532, 106], [-547, 93], [-557, 78], [-551, 66], [-534, 59], [-515, 55], [-498, 51], [-481, 45], [-468, 38]],
   earRoad: [[-424, 196], [-462, 210], [-498, 194], [-514, 158], [-528, 150]],
   braidRoad: [[-306, 330], [-346, 404], [-380, 420], [-430, 398], [-520, 362], [-606, 298], [-660, 206], [-706, 120], [-726, 0], [-706, -110], [-640, -196], [-590, -216]],
   navelRoad: [[34, 404], [38, 350], [46, 300], [22, 220], [-18, 150], [-58, 72], [-30, 58]],
@@ -39,6 +39,24 @@ export function smoothCurve(points, gap) {
 
 export const ROADS = Object.entries(ROUTES).map(([name, points]) => ({ name, curve: smoothCurve(points, 3) }));
 
+const STEEPEST = 0.5;
+
+/** Cut and fill a road's levels until no metre of it climbs more than STEEPEST. */
+function easeGrade(levels, curve) {
+  const cut = [...levels];
+  const fill = [...levels];
+  const gap = (i) => Math.hypot(curve[i][0] - curve[i - 1][0], curve[i][1] - curve[i - 1][1]) * STEEPEST;
+  for (let i = 1; i < levels.length; i += 1) {
+    cut[i] = Math.min(cut[i], cut[i - 1] + gap(i));
+    fill[i] = Math.max(fill[i], fill[i - 1] - gap(i));
+  }
+  for (let i = levels.length - 2; i >= 0; i -= 1) {
+    cut[i] = Math.min(cut[i], cut[i + 1] + gap(i + 1));
+    fill[i] = Math.max(fill[i], fill[i + 1] - gap(i + 1));
+  }
+  return cut.map((c, i) => (c + fill[i]) / 2);
+}
+
 /**
  * Press the roads into a height grid: each is graded along its length, so a cart can climb it, and
  * the ground beside it is eased to meet it. Fills `felt` with how much road shows at each cell.
@@ -52,10 +70,14 @@ export function layRoads(grid, heights, felt) {
 
   for (const road of ROADS) {
     const raw = road.curve.map(([x, z]) => heights[Math.round((z - minZ) / cell) * cols + Math.round((x - minX) / cell)]);
+    // A road that branches off one already laid starts at that one's level.
+    const joint = Math.round((road.curve[0][1] - minZ) / cell) * cols + Math.round((road.curve[0][0] - minX) / cell);
+    if (nearest[joint] < 3) for (let i = 0; i < Math.min(5, raw.length); i += 1) raw[i] = level[joint];
     let graded = raw;
     for (let pass = 0; pass < 14; pass += 1) {
       graded = graded.map((h, i) => (i === 0 || i === graded.length - 1 ? h : (graded[i - 1] + h * 2 + graded[i + 1]) / 4));
     }
+    graded = easeGrade(graded, road.curve);
     for (let i = 0; i + 1 < road.curve.length; i += 1) {
       const [x, z] = road.curve[i];
       const dx = road.curve[i + 1][0] - x;

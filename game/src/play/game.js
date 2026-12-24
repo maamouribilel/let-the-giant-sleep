@@ -450,8 +450,8 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       chase.cut(where.heading);
     } else {
       bed.placeAt(START.x, START.z, START.heading);
-      pim.placeAt(START.x + 7, START.z - 5.5, -2.2);
-      chase.cut(-2.0);
+      pim.placeAt(START.x + 6.5, START.z + 3.4, -1.9);
+      chase.cut(-1.42, 0.2);
     }
     game.buttons.load();
     world.evening.settle(night.settled.size, true);

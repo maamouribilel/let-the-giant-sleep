@@ -1,6 +1,6 @@
 // Keeps the two ways to wherever you are going: plans them when the goal changes, plans them again
 // when you wander off, and remembers which of the two you like.
-import { planRoute } from './planner.js';
+import { evenly, planRoute } from './planner.js';
 import { createTrail } from './trail.js';
 
 const LOST = 34;
@@ -18,11 +18,20 @@ export function createNavigator(scene) {
     straight: 0,
     calm: 0,
   };
-  nav.chosen = () => (nav.preferQuick ? nav.quick : nav.quiet);
+  nav.chosen = () => (nav.preferQuick && nav.quick ? nav.quick : nav.quiet);
 
   nav.plan = (x, z) => {
     const { goal } = nav;
     if (!goal) return;
+    if (goal.straight) {
+      // Hauling something: there is only the one way, and it is straight ahead.
+      const points = evenly([[x, z], [goal.x, goal.z]], 4);
+      nav.quiet = { points, length: points[points.length - 1].at, loud: 0, quick: false };
+      nav.quick = null;
+      trail.show(nav.quiet);
+      nav.calm = 1.5;
+      return;
+    }
     nav.quiet = planRoute(x, z, goal.x, goal.z, false);
     nav.quick = planRoute(x, z, goal.x, goal.z, true);
     trail.show(nav.chosen());
@@ -38,6 +47,12 @@ export function createNavigator(scene) {
     nav.quick = null;
     if (goal) nav.plan(x, z);
     else trail.show(null);
+  };
+
+  /** Take the lights out of the world until the next goal is set: used behind the title. */
+  nav.hide = () => {
+    nav.goal = null;
+    trail.show(null);
   };
 
   nav.choose = (quick) => {

@@ -190,8 +190,8 @@ function earShape(x, z, side) {
   const angle = Math.atan2(dz, dx);
   const mouth = 1 - Math.exp(-(((angle - 0.35) / 0.42) ** 2)); // the gap you walk in by, facing the lobe
   let h = 21 * mouth * Math.exp(-(((d - EAR.radius) / 8.5) ** 2));
-  h += 9 * (1 - Math.exp(-(((angle + 1.5) / 0.9) ** 2))) * Math.exp(-(((d - 20) / 5) ** 2));
-  h -= 17 * smoothstep(20, 4, d);
+  h += 6 * (1 - Math.exp(-(((angle - 0.35) / 0.8) ** 2))) * Math.exp(-(((d - 20) / 5) ** 2));
+  h -= 9 * smoothstep(21, 3, d);
   h -= 5 * smoothstep(34, 24, d);
   return [h, smoothstep(52, 45, d)];
 }

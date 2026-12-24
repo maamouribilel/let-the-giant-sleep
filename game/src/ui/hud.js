@@ -6,7 +6,7 @@ import { clamp, damp, formatClock, lerp } from '../util/math.js';
 import { heightAt, surfaceAt } from '../world/land.js';
 import { PLACES } from '../world/landmarks.js';
 import { icon } from './icons.js';
-import { drawArrow, drawMarker, drawRoutes, PORTRAIT, toMap } from './paperMap.js';
+import { drawArrow, drawMarker, drawRoutes, HERSELF, PORTRAIT, toMap } from './paperMap.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,7 +38,7 @@ export function createHud(portrait) {
   const small = document.createElement('canvas');
   small.width = 640;
   small.height = 406;
-  small.getContext('2d').drawImage(portrait, 0, 0, 640, 406);
+  small.getContext('2d').drawImage(portrait, 0, HERSELF.top, PORTRAIT.width, HERSELF.height, 0, 0, 640, 406);
   const scale = 640 / PORTRAIT.width;
 
   let spokenFor = 0;
@@ -143,7 +143,9 @@ export function createHud(portrait) {
   }
 
   function showMinimap(game, time) {
+    pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.drawImage(small, 0, 0);
+    pen.translate(0, -HERSELF.top * scale);
     drawRoutes(pen, game.nav, scale, 5);
     for (const post of game.posts.posts) if (game.night.lamps[post.id]) drawMarker(pen, post.x, post.z, scale, 7, '#ffd27a');
     for (const t of game.troubles.five) if (!game.night.settled.has(t.id)) drawMarker(pen, t.home.x, t.home.z, scale, t === game.tracked() ? 11 : 8, t === game.tracked() ? '#c23a3a' : '#8d5560');
@@ -231,7 +233,7 @@ export function createHud(portrait) {
       spot.set(place.x, heightAt(place.x, place.z) + tall, place.z).project(camera);
       const x = (spot.x * 0.5 + 0.5) * window.innerWidth;
       const y = (0.5 - spot.y * 0.5) * window.innerHeight;
-      const inCorner = (x < 420 && y < 270) || (x > window.innerWidth - 400 && y < 290) || (x < 420 && y > window.innerHeight - 170) || (x > window.innerWidth - 270 && y > window.innerHeight - 190);
+      const inCorner = (x < 500 && y < 270) || (x > window.innerWidth - 460 && y < 330) || (x < 520 && y > window.innerHeight - 170) || (x > window.innerWidth - 330 && y > window.innerHeight - 190);
       const clash = taken.some(([a, b]) => Math.abs(a - x) < 170 && Math.abs(b - y) < 44);
       if (spot.z > 1 || Math.abs(spot.x) > 0.98 || Math.abs(spot.y) > 0.95 || inCorner || clash) {
         el.style.display = 'none';

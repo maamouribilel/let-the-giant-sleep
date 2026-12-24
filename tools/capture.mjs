@@ -151,3 +151,4 @@ try {
   await sleep(300);
   rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
 }
+process.exit();

@@ -6,7 +6,7 @@ import { heightAt } from '../world/land.js';
 import { placeById } from '../world/landmarks.js';
 
 export const PASTURES = [
-  { x: 128, z: 392, where: 'between her fingers' },
+  { x: 96, z: 350, where: 'between her finger and thumb' },
   { x: 246, z: -152, where: 'under the kneecap' },
   { x: 6, z: 34, where: 'by the tarn' },
   { x: 636, z: 236, where: 'in the draught by the toes' },

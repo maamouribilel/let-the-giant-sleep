@@ -95,7 +95,7 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #prompt.off { font-size: 20px; font-weight: 400; }
 #spoken { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: min(560px, 42vw); text-align: center; font-size: 22px; line-height: 1.3; color: #fff8e6; text-shadow: 0 0 8px #1f0f2a, 0 0 16px #1f0f2a, 0 2px 4px #1f0f2a; }
 #spoken strong { display: block; color: #ffd98a; font-size: 18px; }
-#hint { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); padding: 17px 26px; font-size: 22px; line-height: 1.45; max-width: 560px; text-align: center; animation: arrive 0.45s ease-out; }
+#hint { position: absolute; left: 50%; bottom: 176px; transform: translateX(-50%); width: max-content; padding: 17px 26px; font-size: 22px; line-height: 1.45; max-width: 560px; text-align: center; animation: arrive 0.45s ease-out; }
 #toasts { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
 #toasts div { font-size: 22px; font-weight: 700; color: #fff8e6; text-shadow: 0 0 9px #1f0f2a, 0 2px 4px #1f0f2a; animation: arrive 0.35s ease-out; }
 #banner { position: absolute; left: 50%; top: 15%; transform: translateX(-50%); width: min(620px, 46vw); text-align: center; color: #fff8e6; text-shadow: 0 0 14px #1f0f2a, 0 0 30px #1f0f2a, 0 2px 5px #1f0f2a; animation: arrive 0.6s ease-out; }
@@ -120,10 +120,10 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #map-troubles .settled b { background: #35437f; }
 #map-troubles .settled { opacity: 0.66; text-decoration: line-through; }
 #map-routes { margin-top: 12px; display: grid; gap: 6px; }
-#map-routes div { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 0 8px; font-size: 17px; }
+#map-routes div { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 0 10px; padding: 0 8px; font-size: 17px; }
 #map-routes div::before { content: ""; height: 6px; border-radius: 3px; background: var(--way); box-shadow: 0 0 0 1.5px var(--ink); }
 #map-routes .chosen { font-weight: 700; }
-#map-routes small { grid-column: 2 / -1; font-size: 14px; font-weight: 400; }
+#map-routes small { grid-column: 2 / -1; font-size: 14px; line-height: 1.2; font-weight: 400; }
 #map-tally { list-style: none; margin: auto 0 0; padding: 10px 8px 0; font-size: 17px; display: grid; gap: 3px; }
 #map-tally li { display: flex; justify-content: space-between; }
 #map-legend .map-keys { margin: 12px 0 0; font-size: 14px; line-height: 1.9; }
@@ -140,7 +140,7 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #title-buttons button:hover, #pause-screen button:hover, #ending button:hover { background: #ffe2a4; }
 #title-buttons button:focus-visible, #pause-screen button:focus-visible, #ending button:focus-visible, #map-troubles button:focus-visible { outline: 3px solid #fff8e6; outline-offset: 3px; }
 #continue-night:not([hidden]) + #begin-night, #start-over, #new-night { background: rgba(255, 248, 230, 0.86); }
-#title-words .title-keys { font-size: 17px; line-height: 2.1; margin: 34px 0 0; }
+#title-words .title-keys { font-size: 17px; line-height: 2.1; margin: 34px 0 0; white-space: nowrap; }
 .title-keys kbd { background: rgba(255, 248, 230, 0.92); color: var(--ink); text-shadow: none; }
 .title-keys kbd:not(:first-child) { margin-left: 0.5em; }
 .title-keys kbd:nth-child(-n + 4) { margin-left: 0; margin-right: 0.2em; }

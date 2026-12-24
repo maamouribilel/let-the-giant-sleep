@@ -13,11 +13,11 @@ const hour = (o) => ({
 
 /** `light` points toward the sun or moon. Strengths are in the renderer's linear units. */
 export const HOURS = [
-  hour({ name: 'Golden hour', light: [-0.72, 0.36, 0.56], sun: 4.6, sky: 1.15, stars: 0, moon: 0, fog: 0.00046,
+  hour({ name: 'Golden hour', light: [-0.52, 0.42, 0.76], sun: 4.4, sky: 1.6, stars: 0, moon: 0, fog: 0.00046,
     colors: { sun: '#ffbf78', high: '#2f6fb8', mid: '#86b4cf', low: '#ffc79c', glow: '#ff9d62', sky: '#8fb0de', bounce: '#c0935c', fog: '#a9b1cf', fogSun: '#ffbf86', cloud: '#fff1e0', cloudShade: '#a98bb4' } }),
-  hour({ name: 'Last light', light: [-0.82, 0.26, 0.48], sun: 4.3, sky: 1.1, stars: 0, moon: 0, fog: 0.00052,
+  hour({ name: 'Last light', light: [-0.66, 0.31, 0.68], sun: 4.2, sky: 1.5, stars: 0, moon: 0, fog: 0.00052,
     colors: { sun: '#ffa055', high: '#3560a8', mid: '#b99cbd', low: '#ffb07c', glow: '#ff7f48', sky: '#969dd2', bounce: '#c08660', fog: '#ab99c0', fogSun: '#ffa672', cloud: '#ffd9bd', cloudShade: '#9a74a4' } }),
-  hour({ name: 'Rose dusk', light: [-0.88, 0.15, 0.3], sun: 2.9, sky: 1.2, stars: 0.12, moon: 0, fog: 0.00092,
+  hour({ name: 'Rose dusk', light: [-0.8, 0.2, 0.52], sun: 3.0, sky: 1.6, stars: 0.12, moon: 0, fog: 0.00092,
     colors: { sun: '#ff7f62', high: '#3d4f93', mid: '#a878a8', low: '#ff9a86', glow: '#ff6f5a', sky: '#9a8bc6', bounce: '#a9707c', fog: '#a57fa8', fogSun: '#ff9c80', cloud: '#ffb9a8', cloudShade: '#85609a' } }),
   hour({ name: 'Violet hour', light: [0.42, 0.52, 0.5], sun: 1.0, sky: 1.15, stars: 0.5, moon: 0.7, fog: 0.00094,
     colors: { sun: '#b9b4ff', high: '#23296b', mid: '#5b4b94', low: '#c07a9e', glow: '#e58a8a', sky: '#7f7cc8', bounce: '#6b5a92', fog: '#6c5f9c', fogSun: '#b58ab4', cloud: '#a78cc4', cloudShade: '#4c4180' } }),

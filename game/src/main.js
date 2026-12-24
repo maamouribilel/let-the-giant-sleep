@@ -47,6 +47,7 @@ async function open(renderer) {
   const game = createGame({ world, input, chase, sound, hud, night });
   const map = createMapScreen(portrait, game);
   game.begin(saved);
+  if (!shot) game.nav.hide();
 
   // How sharply to draw: start at the screen's own sharpness, and ease off if frames come slowly.
   let sharpness = Math.min(window.devicePixelRatio, 1.5);
@@ -118,8 +119,8 @@ async function open(renderer) {
   function drift(dt) {
     titleTime += dt;
     const a = Math.sin(titleTime * 0.045) * 0.5;
-    chase.eye.position.set(214 - Math.cos(a) * 16, 112 + Math.sin(titleTime * 0.21) * 3, 246 + a * 60);
-    chase.eye.lookAt(-190 + a * 40, 26, -86 + a * 50);
+    chase.eye.position.set(60 + a * 40, 116 + Math.sin(titleTime * 0.21) * 3, -262 + a * 50);
+    chase.eye.lookAt(-250 + a * 20, 30, 96);
     if (chase.eye.fov !== 50) {
       chase.eye.fov = 50;
       chase.eye.updateProjectionMatrix();

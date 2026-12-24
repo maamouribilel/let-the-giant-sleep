@@ -43,7 +43,7 @@ export function createColdFoot(game) {
 
     task() {
       if (!hooked) return { step: 'Hook the slipped hem of the quilt to the sail-bed', goal: { x: hemX(), z: HEM_Z, name: 'the slipped hem' } };
-      return { step: 'Haul the quilt east, over her toes. Use the sail!', goal: { x: END_X + 22, z: HEM_Z, name: 'past the toes' }, gauge: { label: 'Covered', value: pulled } };
+      return { step: 'Haul the quilt east, over her toes. Use the sail!', goal: { x: END_X + 22, z: HEM_Z, name: 'past the toes', straight: true }, gauge: { label: 'Covered', value: pulled } };
     },
 
     * offers() {

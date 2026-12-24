@@ -9,8 +9,10 @@ import { QUICK_COLOR, QUIET_COLOR } from '../route/trail.js';
 
 const SCALE = 0.8;
 const LEFT = -875;
-const TOP = -555;
-export const PORTRAIT = { width: 1400, height: 888 };
+const TOP = -715;
+export const PORTRAIT = { width: 1400, height: 1144 };
+/** The part of the portrait that is her, without the wide margins of cloud: what the little map shows. */
+export const HERSELF = { top: 128, height: 888 };
 export const toMap = (x, z) => [(x - LEFT) * SCALE, (z - TOP) * SCALE];
 export const fromMap = (u, v) => [u / SCALE + LEFT, v / SCALE + TOP];
 
@@ -167,9 +169,10 @@ export function letterMap(pen, scale, found) {
     pen.lineWidth = 1.8 * scale;
     pen.fill();
     pen.stroke();
-    const size = Math.round(17 * scale);
-    pen.font = `${known ? 700 : 400} ${size}px Georgia, serif`;
-    const label = known ? place.name : '?';
+    if (!known) continue;
+    const size = Math.round(20 * scale);
+    pen.font = `700 ${size}px "Iowan Old Style", Palatino, Georgia, serif`;
+    const label = place.name;
     const below = place.z < -400 || place.id === 'kneecap' ? 1 : -1;
     const drop = v * scale + (place.z > 400 ? -1 : below) * 15 * scale;
     pen.lineWidth = 4.5 * scale;
@@ -186,8 +189,31 @@ export function letterMap(pen, scale, found) {
 /** Compass, scale bar and title: the furniture of a proper map. */
 export function furnishMap(pen, scale) {
   const s = scale;
+  pen.fillStyle = INK;
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.font = `700 ${Math.round(50 * s)}px "Iowan Old Style", Palatino, Georgia, serif`;
+  pen.fillText('The Sleeping Giant', 700 * s, 60 * s);
+  pen.font = `italic ${Math.round(24 * s)}px "Iowan Old Style", Palatino, Georgia, serif`;
+  pen.fillText('and all that is built on her, as surveyed by the night watch', 700 * s, 106 * s);
+  pen.font = `italic ${Math.round(25 * s)}px Georgia, serif`;
+  if ('letterSpacing' in pen) pen.letterSpacing = `${Math.round(13 * s)}px`;
+  pen.fillStyle = 'rgba(48, 30, 44, 0.55)';
+  pen.fillText('THE CLOUD SEA', 720 * s, 1072 * s);
+  if ('letterSpacing' in pen) pen.letterSpacing = '0px';
+  // Clouds, drawn the way old maps draw whales.
+  pen.strokeStyle = 'rgba(48, 30, 44, 0.6)';
+  pen.lineWidth = 2.2 * s;
+  for (const [u, v, k] of [[380, 1070, 1], [1040, 1082, 0.8], [1240, 1056, 1.2], [180, 66, 0.9], [1230, 78, 1.1]]) {
+    pen.beginPath();
+    pen.arc((u - 26 * k) * s, v * s, 13 * k * s, Math.PI * 0.75, Math.PI * 1.75);
+    pen.arc(u * s, (v - 10 * k) * s, 19 * k * s, Math.PI * 1.15, Math.PI * 1.95);
+    pen.arc((u + 27 * k) * s, v * s, 12 * k * s, Math.PI * 1.3, Math.PI * 0.3);
+    pen.closePath();
+    pen.stroke();
+  }
   pen.save();
-  pen.translate(78 * s, 792 * s);
+  pen.translate(78 * s, 1066 * s);
   pen.strokeStyle = INK;
   pen.fillStyle = INK;
   pen.lineWidth = 1.6 * s;
@@ -213,7 +239,7 @@ export function furnishMap(pen, scale) {
   pen.restore();
 
   pen.save();
-  pen.translate(150 * s, 806 * s);
+  pen.translate(146 * s, 1086 * s);
   pen.fillStyle = INK;
   pen.font = `italic ${Math.round(15 * s)}px Georgia, serif`;
   pen.textAlign = 'left';

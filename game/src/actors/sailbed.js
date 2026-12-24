@@ -13,6 +13,8 @@ import { trunksNear } from '../world/flora.js';
 const GRAVITY = 19;
 const PEDAL_SPEED = 13.5;
 const SAIL_SPEED = 33;
+/** Rise over run: past this the wheels give up. */
+const STEEPEST_CLIMB = 1.9;
 const WHEEL = { across: 0.98, along: 1.2, radius: 0.46 };
 const SAIL = { width: 3.3, height: 3.1, foot: 1.75, columns: 14, rows: 9 };
 const BRASS = '#dba846';
@@ -205,11 +207,12 @@ export function createSailbed(scene) {
       const tip = gx * c - gz * s;
       const topPedal = PEDAL_SPEED * surface.pace;
       const load = 1 / (1 + bed.towing);
-      if (controls.throttle > 0) along += 10.5 * controls.throttle * Math.max(0, 1 - along / topPedal) * load * dt;
+      if (controls.throttle > 0) along += 12.5 * controls.throttle * Math.max(0, 1 - along / topPedal) * load * dt;
       else if (controls.throttle < 0) along += (along > 0.6 ? -17 : -6 * Math.max(0, 1 + along / 5)) * dt;
       if (tail > 0) along += power * (tail + side * 0.2) * Math.max(0, 1 - along / topSail) * load * dt;
       else along += (power * 0.32 * tail * clamp(along / 6, 0, 1) + power * side * 0.16 * Math.max(0, 1 - along / 18)) * dt;
-      along -= (climb * GRAVITY * 0.82) / Math.hypot(1, climb) * dt;
+      // Low gears: hills cost less going up than they give back coming down.
+      along -= ((climb * GRAVITY * (climb * along > 0 ? 0.5 : 0.8)) / Math.hypot(1, climb)) * dt;
       across -= (tip * GRAVITY * 0.3) / Math.hypot(1, tip) * dt;
       along -= along * (0.16 + (controls.throttle === 0 && bed.sail < 0.3 ? 0.42 : 0) + bed.towing * 0.5) * dt;
       if (controls.throttle === 0 && bed.sail < 0.1 && Math.abs(along) < 1.2 && Math.abs(climb) < 0.35) along = damp(along, 0, 6, dt);
@@ -254,13 +257,22 @@ export function createSailbed(scene) {
     const here = floorAt(bed.x, bed.z, bed.y);
     const ahead = floorAt(nx, nz, bed.y + 0.6);
     const run = Math.hypot(nx - bed.x, nz - bed.z);
-    if (bed.grounded && run > 0.001 && (ahead - here) / run > 1.5) {
-      // A wall: stop short of it.
-      if (run / dt > 7) events.crashed = Math.max(events.crashed, run / dt);
-      bed.vx *= -0.2;
-      bed.vz *= -0.2;
-      nx = bed.x;
-      nz = bed.z;
+    if (bed.grounded && run > 0.001 && (ahead - here) / run > STEEPEST_CLIMB) {
+      // Too steep to climb: lose the part of the push that goes uphill, and slide along the slope.
+      const [gx, gz] = slopeAt(nx, nz, 2);
+      const g = Math.hypot(gx, gz) || 1;
+      const into = (bed.vx * gx + bed.vz * gz) / g;
+      if (into > 7) events.crashed = Math.max(events.crashed, into);
+      if (into > 0) {
+        bed.vx -= (gx / g) * into * 1.15;
+        bed.vz -= (gz / g) * into * 1.15;
+      }
+      nx = bed.x + bed.vx * dt;
+      nz = bed.z + bed.vz * dt;
+      if ((floorAt(nx, nz, bed.y + 0.6) - here) / run > STEEPEST_CLIMB * 1.3) {
+        nx = bed.x;
+        nz = bed.z;
+      }
     }
     bed.x = nx;
     bed.z = nz;

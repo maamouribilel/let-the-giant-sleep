@@ -110,6 +110,9 @@ vec3 quiltPaint(vec2 p, float w) {
   else t = max(spots(f, 11.0, 2.6, w) * 0.9, spots(f + 5.5, 11.0, 1.5, w));
   vec3 c = mix(dye(A.rgb), dye(B.rgb), t);
   c *= 0.88 + 0.24 * mottle(p * 0.35 + B.a * 40.0);
+  // Close to, it is woven: a knit you can see, and lint on it.
+  float close = clamp(1.25 - w * 13.0, 0.0, 1.0);
+  c *= 1.0 + close * (0.11 * sin(p.x * 15.0 + sin(p.y * 30.0) * 0.5) * sin(p.y * 15.0) + 0.34 * (mottle(p * 4.0) - 0.5));
   vec2 e2 = min(f, ${PATCH.toFixed(1)} - f);
   float e = min(e2.x, e2.y);
   float run = e2.x < e2.y ? f.y : f.x;
@@ -192,9 +195,14 @@ Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   g.grass = mix(g.grass, 0.8, plush);
 
   float felt = b.r;
-  vec3 runner = mix(vec3(0.42, 0.035, 0.045), vec3(0.55, 0.07, 0.06), band(p.x + p.y, 3.2, 0.5, w)) * (0.85 + 0.3 * fine);
-  runner = mix(vec3(0.88, 0.72, 0.44), runner, smoothstep(0.58, 0.68, felt));
-  float laid = smoothstep(0.3, 0.38, felt);
+  float edge = 0.012 + w * 0.1;
+  float fuzz = (mottle(p * 5.0) - 0.5) * 0.022 * clamp(1.4 - w * 4.0, 0.0, 1.0);
+  vec3 runner = mix(vec3(0.36, 0.035, 0.05), vec3(0.47, 0.065, 0.06), band(p.x + p.y, 3.2, 0.5, w)) * (0.8 + 0.4 * mix(fine, mottle(p * 9.0), clamp(1.0 - w * 6.0, 0.0, 0.7)));
+  runner = mix(vec3(0.80, 0.63, 0.38) * (0.88 + 0.24 * mottle(p * 6.0)), runner, smoothstep(0.62 - edge, 0.62 + edge, felt + fuzz));
+  // Big cream stitches hold the edging down.
+  float tack = (1.0 - smoothstep(0.012, 0.02 + w * 0.12, abs(felt - 0.56))) * step(0.45, fract((p.x - p.y) / 1.3)) * clamp(1.3 - w * 3.0, 0.0, 1.0);
+  runner = mix(runner, vec3(0.42, 0.05, 0.06), tack * 0.8);
+  float laid = smoothstep(0.34 - edge, 0.34 + edge, felt + fuzz);
   g.color = mix(g.color, runner, laid);
   g.grass *= 1.0 - smoothstep(0.1, 0.4, felt);
   g.snow *= 1.0 - laid;
