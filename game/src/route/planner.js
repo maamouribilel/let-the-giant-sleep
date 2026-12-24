@@ -23,20 +23,24 @@ const open = new Uint8Array(COLS * ROWS);
 const climbs = new Float32Array(COLS * ROWS * STEPS.length);
 const TREAD = 2.7;
 
-function steepestClimb(x, z, step) {
-  const pieces = Math.ceil(step.length / TREAD);
-  const dx = (step.c * CELL) / pieces;
-  const dz = (step.r * CELL) / pieces;
-  const run = step.length / pieces;
+/** The steepest short climb, rise over run, on the straight line from one point to another. */
+export function steepestClimb(ax, az, bx, bz) {
+  const length = Math.hypot(bx - ax, bz - az);
+  if (length < 0.5) return 0;
+  const pieces = Math.ceil(length / TREAD);
+  const run = length / pieces;
   let worst = 0;
-  let below = heightAtRest(x, z);
+  let below = heightAtRest(ax, az);
   for (let i = 1; i <= pieces; i += 1) {
-    const above = heightAtRest(x + dx * i, z + dz * i);
+    const above = heightAtRest(ax + ((bx - ax) * i) / pieces, az + ((bz - az) * i) / pieces);
     worst = Math.max(worst, (above - below) / run);
     below = above;
   }
   return worst;
 }
+
+/** What a metre costs on top for being steep. Over 1.1 the bed is only just climbing: a last resort. */
+const hill = (steep) => (steep > 0.55 ? (steep - 0.55) * 6 : 0) + (steep > 1.1 ? 12 + (steep - 1.1) * 40 : 0);
 
 /** Read the land once it has been surveyed (and again when the cold foot has been covered). */
 export function preparePlanner() {
@@ -53,7 +57,7 @@ export function preparePlanner() {
       open[k] = roundedBoxDistance(x, z, BED.halfX, BED.halfZ, BED.corner) < -14 ? 1 : 0;
       crowded[k] = 0;
       for (const t of trunksNear(x, z)) if (Math.hypot(t.x - x, t.z - z) < t.r + 4) crowded[k] = 1;
-      if (open[k]) for (let s = 0; s < STEPS.length; s += 1) climbs[k * STEPS.length + s] = steepestClimb(x, z, STEPS[s]);
+      if (open[k]) for (let s = 0; s < STEPS.length; s += 1) climbs[k * STEPS.length + s] = steepestClimb(x, z, x + STEPS[s].c * CELL, z + STEPS[s].r * CELL);
     }
   }
 }
@@ -107,6 +111,9 @@ function createHeap() {
   };
 }
 
+/** How many cells off, each way, a route may join the grid. */
+const REACH = 2;
+
 const cellOf = (x, z) => [clamp(Math.round((x - MIN_X) / CELL), 2, COLS - 3), clamp(Math.round((z - MIN_Z) / CELL), 2, ROWS - 3)];
 
 /** Two passes of corner-cutting, so the line reads as a path and not as a grid. */
@@ -154,11 +161,24 @@ export function planRoute(ax, az, bx, bz, quick) {
   const goal = br * COLS + bc;
   cost.fill(1e9);
   done.fill(0);
-  cost[start] = 0;
-  from[start] = -1;
   const heap = createHeap();
-  heap.push(0, start);
   const least = quick ? 0.8 : 0.42;
+  // Set out from the very spot, not from the nearest crossing of the grid: there may be a bank between.
+  const height = heightAtRest(ax, az);
+  for (let dr = -REACH; dr <= REACH; dr += 1) {
+    for (let dc = -REACH; dc <= REACH; dc += 1) {
+      const n = start + dr * COLS + dc;
+      if (n !== start && !open[n]) continue;
+      const x = MIN_X + (ac + dc) * CELL;
+      const z = MIN_Z + (ar + dr) * CELL;
+      const away = Math.hypot(x - ax, z - az);
+      const slope = away > 0.5 ? (levels[n] - height) / away : 0;
+      const steep = Math.max(Math.abs(slope) * 0.8, steepestClimb(ax, az, x, z));
+      cost[n] = away * (price(n, quick) + hill(steep) + Math.max(0, slope) * (quick ? 1.3 : 0.7));
+      from[n] = -1;
+      heap.push(cost[n] + Math.hypot(ac + dc - bc, ar + dr - br) * CELL * least, n);
+    }
+  }
   while (heap.size > 0) {
     const k = heap.pop();
     if (k === goal) break;
@@ -174,10 +194,8 @@ export function planRoute(ax, az, bx, bz, quick) {
       const n = nr * COLS + nc;
       if (done[n] || !open[n]) continue;
       const slope = (levels[n] - levels[k]) / s.length;
-      // Over 1.1 the bed is only just climbing, so a step like that is a last resort.
       const steep = Math.max(Math.abs(slope) * 0.8, climbs[k * STEPS.length + i]);
-      const hill = (steep > 0.55 ? (steep - 0.55) * 6 : 0) + (steep > 1.1 ? 12 + (steep - 1.1) * 40 : 0);
-      const next = cost[k] + s.length * ((price(k, quick) + price(n, quick)) / 2 + hill + Math.max(0, slope) * (quick ? 1.3 : 0.7));
+      const next = cost[k] + s.length * ((price(k, quick) + price(n, quick)) / 2 + hill(steep) + Math.max(0, slope) * (quick ? 1.3 : 0.7));
       if (next < cost[n]) {
         cost[n] = next;
         from[n] = k;
@@ -189,8 +207,8 @@ export function planRoute(ax, az, bx, bz, quick) {
   const cells = [];
   for (let k = goal; k !== -1; k = from[k]) cells.push([MIN_X + (k % COLS) * CELL, MIN_Z + Math.floor(k / COLS) * CELL]);
   cells.reverse();
-  cells[0] = [ax, az];
   cells[cells.length - 1] = [bx, bz];
+  cells.unshift([ax, az]);
   const points = evenly(soften(cells), 4);
   let loud = 0;
   for (const p of points) loud += SURFACES[kindAt(p.x, p.z)].loud * 4;

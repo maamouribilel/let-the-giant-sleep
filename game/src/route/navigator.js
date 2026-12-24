@@ -1,6 +1,6 @@
 // Keeps the two ways to wherever you are going: plans them when the goal changes, plans them again
 // when you wander off, and remembers which of the two you like.
-import { evenly, planRoute } from './planner.js';
+import { evenly, planRoute, steepestClimb } from './planner.js';
 import { createTrail } from './trail.js';
 
 const LOST = 34;
@@ -55,6 +55,12 @@ export function createNavigator(scene) {
     const quick = planRoute(x, z, nav.goal.x, nav.goal.z, true);
     nav.quick = quick && quick.length < rest.length * 0.95 ? quick : null;
   }
+  /** Slipped off the line, and now it runs up a bank from here? Near is not the same as on it. */
+  function bankAhead(x, z) {
+    const route = nav.chosen();
+    const next = route && route.points.find((p) => p.at >= route.length - nav.left + 10);
+    return Boolean(next) && steepestClimb(x, z, next.x, next.z) > 1.5;
+  }
   let sinceLook = 0;
 
   /** Point at a new goal; the same goal again costs nothing. */
@@ -89,7 +95,8 @@ export function createNavigator(scene) {
     sinceLook += dt;
     if (sinceLook > 4 && settled && progress && !nav.goal.straight) {
       sinceLook = 0;
-      lookAgain(x, z);
+      if (bankAhead(x, z)) nav.plan(x, z);
+      else lookAgain(x, z);
     }
   };
   return nav;
