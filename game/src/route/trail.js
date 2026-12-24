@@ -18,7 +18,7 @@ export function createTrail(scene) {
     uniforms: { uTint: tint },
     header: 'uniform vec3 uTint;',
     // White-hot in the middle, coloured at the rim, so it reads as a lamp and not as a disc.
-    color: 'vec3 lampEye = normalize(cameraPosition - vWorld); vec3 lampNormal = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz); float lampCore = pow(max(dot(lampEye, lampNormal), 0.0), 2.0); diffuseColor.rgb = uTint * 0.4; emissiveExtra += mix(uTint * 1.5, mix(uTint, vec3(1.0), 0.65) * 3.4, lampCore);',
+    color: 'vec3 lampEye = normalize(cameraPosition - vWorld); vec3 lampNormal = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz); float lampCore = pow(max(dot(lampEye, lampNormal), 0.0), 2.0); diffuseColor.rgb = uTint * 0.4; emissiveExtra += mix(uTint * 1.6, mix(uTint, vec3(1.0), 0.4) * 2.8, lampCore * lampCore);',
   }), LIGHTS);
   lights.frustumCulled = false;
   scene.add(lights);
@@ -72,7 +72,7 @@ export function createTrail(scene) {
         matrix.makeScale(0, 0, 0);
       } else {
         const pulse = 0.75 + 0.45 * Math.max(0, Math.sin(time * 4 - (first + i) * 0.55));
-        const size = smoothstep(2, 14, at - here) * smoothstep(LIGHTS * GAP, LIGHTS * GAP - 120, at - here) * pulse * (1 + (at - here) * 0.0035);
+        const size = smoothstep(2, 14, at - here) * smoothstep(LIGHTS * GAP, LIGHTS * GAP - 120, at - here) * pulse * (1 + (at - here) * 0.009);
         matrix.makeScale(size, size, size).setPosition(p.x, heightAt(p.x, p.z) + 1.25 + Math.sin(time * 1.6 + (first + i)) * 0.16, p.z);
       }
       lights.setMatrixAt(i, matrix);

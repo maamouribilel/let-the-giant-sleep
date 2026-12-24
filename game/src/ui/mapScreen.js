@@ -14,7 +14,9 @@ export function createMapScreen(portrait, game) {
   const screen = { open: false };
 
   function draw() {
-    const width = Math.min(window.innerWidth * 0.96 - 306, ((window.innerHeight * 0.94) / PORTRAIT.height) * PORTRAIT.width);
+    // In a tall window the notes go underneath (style.css does the same), so the map may be as wide as it likes.
+    const tall = window.innerWidth < window.innerHeight;
+    const width = Math.min(window.innerWidth * 0.96 - (tall ? 0 : 306), ((window.innerHeight * (tall ? 0.54 : 0.94)) / PORTRAIT.height) * PORTRAIT.width);
     const ratio = Math.min(window.devicePixelRatio, 2);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${(width / PORTRAIT.width) * PORTRAIT.height}px`;

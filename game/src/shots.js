@@ -1,18 +1,87 @@
 // The four pictures the game is shown by, each a real moment of play set up from ?shot=<name>:
-// the same world, the same interface, at a fixed spot, breath and hour. tools/capture.mjs takes them.
+// the same world, the same rules and the same interface, started from a fixed spot, breath and hour.
+// tools/capture.mjs takes them.
 import { setBreath } from './giant/breath.js';
 
-const found = (...ids) => new Set(ids);
+const WEST = -Math.PI / 2;
+const EAST = Math.PI / 2;
+const TAUGHT = { mount: true, pedal: true, sail: true, routes: true, hum: true, whistle: true, fly: true };
+
+/** A night already under way: what is settled and found, and which trouble is on the card. */
+const night = (tracked, settled, found, buttons, more = {}) => () => ({
+  tracked,
+  settled: new Set(settled),
+  found: new Set(found),
+  buttons: new Set(Array.from({ length: buttons }, (_, i) => i)),
+  told: { ...TAUGHT },
+  ...more,
+});
+const press = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+
+/** Put the player on the bed, moving. `up` is metres off the ground. */
+function ride(game, { x, z, heading, speed, up = 0 }) {
+  const { bed } = game;
+  bed.placeAt(x, z, heading);
+  bed.y += up;
+  bed.grounded = up === 0;
+  bed.speed = speed;
+  bed.vx = Math.sin(heading) * speed;
+  bed.vz = Math.cos(heading) * speed;
+  game.mode = 'bed';
+}
 
 export const SCENES = {
+  // Off the top of her knee on a breath in, with the whole of her ahead.
   cover: {
-    night: () => ({ tracked: 'tickle', settled: new Set(['milk']), found: found('palmstead', 'dairy', 'lips', 'nose', 'kneecap', 'tarn', 'heartbeat'), buttons: new Set([0, 1, 2, 3, 4]), told: { mount: true, pedal: true, sail: true, routes: true } }),
+    night: night('tickle', [], ['palmstead', 'dairy', 'kneecap', 'tarn', 'pinwood'], 5),
     pose({ game, chase }) {
-      setBreath(0.62);
-      game.bed.placeAt(120, 40, -1.6);
-      game.mode = 'bed';
-      chase.cut(-1.7, 0.24);
-      return 60;
+      setBreath(0.68);
+      ride(game, { x: 236, z: -58, heading: WEST - 0.08, speed: 24, up: 30 });
+      press('Space');
+      chase.cut(WEST - 0.08, 0.3);
+      return 44;
+    },
+  },
+  // The paper map: a portrait of her, five troubles, and two ways from her lips to her cold foot.
+  map: {
+    night: night('foot', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'toes'], 9, { lamps: { southWest: true, southEast: true } }),
+    pose({ game, chase }) {
+      setBreath(0.2);
+      ride(game, { x: -462, z: 40, heading: EAST, speed: 0 });
+      chase.cut(EAST, 0.3);
+      return 30;
+    },
+    after({ map }) {
+      map.toggle(true);
+    },
+  },
+  // Sail full on a breath out, hauling the quilt back over her frozen toes.
+  toes: {
+    night: night('foot', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'kneecap', 'tarn', 'pinwood', 'toes'], 8),
+    pose({ game, chase }) {
+      const foot = game.troubles.byId.foot;
+      foot.load({ pulled: 0.36 });
+      setBreath(0.1);
+      ride(game, { x: 577, z: 164, heading: EAST, speed: 7 });
+      [...foot.offers()][0].act();
+      press('Space');
+      chase.zoom = 1.35;
+      chase.cut(EAST + 0.75, 0.24);
+      return 50;
+    },
+  },
+  // The long sigh is over, she is fast asleep, and the bed can go where it likes.
+  night: {
+    night: night('sheep', ['milk', 'tickle', 'foot', 'sheep', 'ringing'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'earwell', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'fence', 'southWest', 'southEast', 'northWest', 'bear', 'toes', 'pinwood'], 17, { done: true, lamps: { southWest: true, southEast: true, northWest: true, northEast: true } }),
+    pose({ game, chase, world }) {
+      setBreath(0.7);
+      ride(game, { x: -190, z: 86, heading: WEST - 0.2, speed: 27, up: 46 });
+      game.mode = 'fly';
+      game.bed.flying = true;
+      world.aurora = 1;
+      press('Space');
+      chase.cut(WEST - 0.2, 0.12);
+      return 40;
     },
   },
 };

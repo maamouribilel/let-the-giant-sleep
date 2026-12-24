@@ -163,6 +163,11 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 @media (max-width: 1080px), (max-height: 640px) {
   #task-card, #minimap, #breath-dial, #stir-meter { zoom: 0.78; }
 }
+@media (max-aspect-ratio: 1/1) {
+  #map-sheet { grid-template-columns: auto; justify-items: center; }
+  #map-legend { box-sizing: border-box; width: 100%; max-height: 42vh; overflow-y: auto; border-left: 0; border-top: 2px dashed var(--thread); }
+  #map-troubles { grid-template-columns: 1fr 1fr; }
+}
 @media (prefers-reduced-motion: reduce) {
   #stir-meter.restless { animation: none; }
 }

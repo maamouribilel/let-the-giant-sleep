@@ -197,7 +197,7 @@ Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   float felt = b.r;
   float edge = 0.012 + w * 0.1;
   float fuzz = (mottle(p * 5.0) - 0.5) * 0.022 * clamp(1.4 - w * 4.0, 0.0, 1.0);
-  vec3 runner = mix(vec3(0.36, 0.035, 0.05), vec3(0.47, 0.065, 0.06), band(p.x + p.y, 3.2, 0.5, w)) * (0.8 + 0.4 * mix(fine, mottle(p * 9.0), clamp(1.0 - w * 6.0, 0.0, 0.7)));
+  vec3 runner = mix(vec3(0.32, 0.055, 0.07), vec3(0.42, 0.10, 0.09), band(p.x + p.y, 3.2, 0.5, w)) * (0.8 + 0.4 * mix(fine, mottle(p * 9.0), clamp(1.0 - w * 6.0, 0.0, 0.7)));
   runner = mix(vec3(0.80, 0.63, 0.38) * (0.88 + 0.24 * mottle(p * 6.0)), runner, smoothstep(0.62 - edge, 0.62 + edge, felt + fuzz));
   // Big cream stitches hold the edging down.
   float tack = (1.0 - smoothstep(0.012, 0.02 + w * 0.12, abs(felt - 0.56))) * step(0.45, fract((p.x - p.y) / 1.3)) * clamp(1.3 - w * 3.0, 0.0, 1.0);

@@ -19,6 +19,24 @@ const pace = new Float32Array(COLS * ROWS);
 const felt = new Uint8Array(COLS * ROWS);
 const crowded = new Uint8Array(COLS * ROWS);
 const open = new Uint8Array(COLS * ROWS);
+/** For each cell and step, the steepest short climb along that step. The grid is coarse; banks are not. */
+const climbs = new Float32Array(COLS * ROWS * STEPS.length);
+const TREAD = 2.7;
+
+function steepestClimb(x, z, step) {
+  const pieces = Math.ceil(step.length / TREAD);
+  const dx = (step.c * CELL) / pieces;
+  const dz = (step.r * CELL) / pieces;
+  const run = step.length / pieces;
+  let worst = 0;
+  let below = heightAtRest(x, z);
+  for (let i = 1; i <= pieces; i += 1) {
+    const above = heightAtRest(x + dx * i, z + dz * i);
+    worst = Math.max(worst, (above - below) / run);
+    below = above;
+  }
+  return worst;
+}
 
 /** Read the land once it has been surveyed (and again when the cold foot has been covered). */
 export function preparePlanner() {
@@ -35,6 +53,7 @@ export function preparePlanner() {
       open[k] = roundedBoxDistance(x, z, BED.halfX, BED.halfZ, BED.corner) < -14 ? 1 : 0;
       crowded[k] = 0;
       for (const t of trunksNear(x, z)) if (Math.hypot(t.x - x, t.z - z) < t.r + 4) crowded[k] = 1;
+      if (open[k]) for (let s = 0; s < STEPS.length; s += 1) climbs[k * STEPS.length + s] = steepestClimb(x, z, STEPS[s]);
     }
   }
 }
@@ -147,16 +166,17 @@ export function planRoute(ax, az, bx, bz, quick) {
     done[k] = 1;
     const c = k % COLS;
     const r = (k - c) / COLS;
-    for (const s of STEPS) {
+    for (let i = 0; i < STEPS.length; i += 1) {
+      const s = STEPS[i];
       const nc = c + s.c;
       const nr = r + s.r;
       if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS) continue;
       const n = nr * COLS + nc;
       if (done[n] || !open[n]) continue;
       const slope = (levels[n] - levels[k]) / s.length;
-      const steep = Math.abs(slope);
-      if (steep > 1.25) continue;
-      const hill = steep > 0.5 ? (steep - 0.5) * 9 : 0;
+      // Over 1.1 the bed is only just climbing, so a step like that is a last resort.
+      const steep = Math.max(Math.abs(slope) * 0.8, climbs[k * STEPS.length + i]);
+      const hill = (steep > 0.55 ? (steep - 0.55) * 6 : 0) + (steep > 1.1 ? 12 + (steep - 1.1) * 40 : 0);
       const next = cost[k] + s.length * ((price(k, quick) + price(n, quick)) / 2 + hill + Math.max(0, slope) * (quick ? 1.3 : 0.7));
       if (next < cost[n]) {
         cost[n] = next;
