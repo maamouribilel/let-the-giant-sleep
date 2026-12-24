@@ -1,78 +1,206 @@
-// First light: survey the land and look at it.
+// Let the Giant Sleep: an open world on a sleeping giant. This file only opens the page: it builds the
+// world, the game and the screens around it, and runs the frame loop. The world is in world/ (the
+// giant's own body in giant/), who moves on it in actors/, the way across it in route/, what there is
+// to do in troubles/ and finds/, and the night itself in play/game.js.
 import * as THREE from 'three';
+import { buildOpenWorld } from './world/openWorld.js';
+import { HOURS } from './world/evening.js';
 import breath, { stepBreath } from './giant/breath.js';
-import { heightAt, surveyLand } from './world/land.js';
-import { paintUniforms } from './world/groundPaint.js';
-import { createTerrain } from './world/terrain.js';
-import { createEvening } from './world/evening.js';
-import { bakeFarShadows } from './world/farShadows.js';
-import { createSky } from './world/sky.js';
-import { CLEARINGS, createLandmarks } from './world/landmarks.js';
-import { createFlora } from './world/flora.js';
-import { createGrass } from './world/grass.js';
+import { createGame } from './play/game.js';
+import { createMapScreen } from './ui/mapScreen.js';
+import { createHud } from './ui/hud.js';
+import { paintPortrait } from './ui/paperMap.js';
 import { createLens } from './render/lens.js';
-import { air } from './render/dress.js';
+import { createChaseCamera } from './play/chaseCamera.js';
+import { createInput } from './play/input.js';
+import { createSound } from './audio/sound.js';
+import { forgetNight, loadNight, newNight } from './play/savedNight.js';
+import { SCENES } from './shots.js';
 
-const params = new URLSearchParams(window.location.search);
-const canvas = document.getElementById('world');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true;
-const lens = createLens(renderer);
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 4200);
+const $ = (id) => document.getElementById(id);
+const canvas = $('open-world');
+const shot = SCENES[new URLSearchParams(window.location.search).get('shot')] ?? null;
 
-function resize() {
-  const ratio = Math.min(window.devicePixelRatio, 1.5);
-  renderer.setPixelRatio(ratio);
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
-  lens.resize(Math.round(window.innerWidth * ratio), Math.round(window.innerHeight * ratio));
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+function openRenderer() {
+  try {
+    return new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  } catch {
+    $('loading').textContent = 'This game needs WebGL 2. Turn on hardware acceleration in your browser, then reload the page.';
+    return null;
+  }
 }
 
-const t0 = performance.now();
-await surveyLand(() => {});
-const t1 = performance.now();
-const evening = createEvening(scene);
-const hour = Number(params.get('hour') ?? 0);
-evening.settle(hour, true);
-await bakeFarShadows(hour, () => {});
-console.log(`survey ${Math.round(t1 - t0)} ms, light ${Math.round(performance.now() - t1)} ms`);
-const paint = paintUniforms();
-const landmarks = createLandmarks(scene);
-const flora = createFlora(scene, CLEARINGS);
-console.log(JSON.stringify(flora.count));
-const grass = createGrass(scene, paint);
-const terrain = createTerrain(scene, paint);
-const sky = createSky(scene, evening);
-resize();
-window.addEventListener('resize', resize);
+async function open(renderer) {
+  renderer.shadowMap.enabled = true;
+  const lens = createLens(renderer);
+  const chase = createChaseCamera();
+  const saved = shot ? null : loadNight();
+  const night = shot ? Object.assign(newNight(), shot.night()) : saved ?? newNight();
+  $('title-screen').classList.add('waiting');
+  const world = await buildOpenWorld(Math.min(night.settled.size, HOURS.length - 1), (p) => { $('loading-fill').style.width = `${p * 100}%`; });
+  $('loading-words').textContent = 'Drawing the map';
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const portrait = paintPortrait();
+  const input = createInput(canvas);
+  const sound = createSound();
+  const hud = createHud(portrait);
+  const game = createGame({ world, input, chase, sound, hud, night });
+  const map = createMapScreen(portrait, game);
+  game.begin(saved);
 
-const [ex, ey, ez, tx, ty, tz] = (params.get('eye') ?? '100,60,440,-520,60,0').split(',').map(Number);
-camera.position.set(ex, params.has('abs') ? ey : heightAt(ex, ez) + ey, ez);
-camera.lookAt(tx, ty, tz);
-window.__look = (x, y, z, lx, ly, lz, fov = 55) => {
-  camera.position.set(x, y, z);
-  camera.up.set(0, lx === x && lz === z ? 0 : 1, lx === x && lz === z ? -1 : 0);
-  camera.lookAt(lx, ly, lz);
-  camera.fov = fov;
-  camera.updateProjectionMatrix();
-};
-let frames = 0;
-function frame() {
+  // How sharply to draw: start at the screen's own sharpness, and ease off if frames come slowly.
+  let sharpness = Math.min(window.devicePixelRatio, 1.5);
+  const resize = () => {
+    const { innerWidth: w, innerHeight: h } = window;
+    renderer.setPixelRatio(sharpness);
+    renderer.setSize(w, h, false);
+    lens.resize(Math.round(w * sharpness), Math.round(h * sharpness));
+    chase.resize(w, h);
+  };
+  window.addEventListener('resize', resize);
+  resize();
+
+  /** title, playing, or paused. */
+  let state = 'title';
+  let last = performance.now();
+  let titleTime = 0;
+  let slow = 0;
+
+  const start = () => {
+    if (state !== 'title') return;
+    state = 'playing';
+    sound.wake();
+    $('title-screen').classList.add('leaving');
+    setTimeout(() => { $('title-screen').hidden = true; }, 900);
+    hud.show(true);
+    canvas.focus();
+    input.settle();
+    input.catchPointer();
+    if (!saved) game.say('', 'Evening, warden. She is restless tonight.');
+  };
+  const pause = (on) => {
+    if (state === 'title') return;
+    state = on ? 'paused' : 'playing';
+    $('pause-screen').hidden = !on;
+    sound.rest(on);
+    if (on) input.freePointer();
+    else input.catchPointer();
+  };
+  const startOver = () => {
+    forgetNight();
+    window.onbeforeunload = null;
+    window.location.reload();
+  };
+  $('begin-night').addEventListener('click', () => {
+    if (saved) {
+      sessionStorage.setItem('begin', '1');
+      startOver();
+    } else start();
+  });
+  $('continue-night').addEventListener('click', start);
+  $('resume').addEventListener('click', () => pause(false));
+  $('start-over').addEventListener('click', startOver);
+  $('new-night').addEventListener('click', startOver);
+  $('stay-up').addEventListener('click', () => {
+    $('ending').hidden = true;
+    hud.away(false);
+    input.catchPointer();
+    game.say('', 'The night is yours. Fly low and press E to land.');
+  });
+  $('quiet-route').addEventListener('click', () => game.nav.choose(false));
+  $('quick-route').addEventListener('click', () => game.nav.choose(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'playing' && !shot) pause(true);
+  });
+  window.addEventListener('pagehide', () => { if (state !== 'title' && !shot) game.autosave(); });
+
+  /** The world by itself behind the title: a slow sail along her, from the quilt toward her face. */
+  function drift(dt) {
+    titleTime += dt;
+    const a = Math.sin(titleTime * 0.045) * 0.5;
+    chase.eye.position.set(214 - Math.cos(a) * 16, 112 + Math.sin(titleTime * 0.21) * 3, 246 + a * 60);
+    chase.eye.lookAt(-190 + a * 40, 26, -86 + a * 50);
+    if (chase.eye.fov !== 50) {
+      chase.eye.fov = 50;
+      chase.eye.updateProjectionMatrix();
+    }
+    stepBreath(dt);
+    game.bed.pose(dt, titleTime, 0);
+    game.pim.pose(dt, titleTime);
+    world.step(dt, { focus: { x: 160, y: 40, z: 180 }, camera: chase.eye, lamps: night.lamps });
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (state === 'title') drift(dt);
+    else {
+      if (input.take('sound')) hud.toast(sound.toggle() ? 'Sound off' : 'Sound on');
+      if (input.take('map') && state === 'playing' && !game.ended) {
+        map.toggle();
+        if (map.open) input.freePointer();
+        else input.catchPointer();
+      }
+      if (input.take('pause')) {
+        if (map.open) map.toggle(false);
+        else pause(state === 'playing');
+      }
+      if (map.open) {
+        for (const [key, quick] of [['quietWay', false], ['quickWay', true]]) {
+          if (input.take(key)) {
+            game.nav.choose(quick);
+            map.refresh();
+          }
+        }
+        input.settle();
+        input.takeLook();
+        return;
+      }
+      if (state === 'paused') {
+        input.settle();
+        return;
+      }
+      if (input.takeClick() && !input.caught && !game.ended) input.catchPointer();
+      game.step(dt, window.innerHeight * sharpness);
+      lens.fade.value = game.fade;
+      input.settle();
+      // Two slow seconds in a row, and the picture gets a little softer instead of the game slower.
+      slow = dt > 1 / 38 ? slow + dt : Math.max(0, slow - dt * 2);
+      if (slow > 2 && sharpness > 0.75 && !shot) {
+        sharpness = Math.max(0.75, sharpness - 0.25);
+        slow = 0;
+        resize();
+      }
+    }
+    lens.render(world.scene, chase.eye);
+  }
+
+  $('title-screen').classList.remove('waiting');
+  $('loading').hidden = true;
+  $('title-buttons').hidden = false;
+  $('continue-night').hidden = !saved;
+  if (saved) $('begin-night').textContent = 'Start a new night';
+  if (shot) {
+    $('title-screen').hidden = true;
+    hud.show(true);
+    state = 'posed';
+    const settleFrames = shot.pose({ game, map, hud, chase, breath, input, world });
+    for (let i = 0; i < settleFrames; i += 1) game.step(1 / 60, window.innerHeight * sharpness);
+    shot.after?.({ game, map, hud, chase, breath, input, world });
+    game.step(1e-4, window.innerHeight * sharpness);
+    lens.render(world.scene, chase.eye);
+    lens.render(world.scene, chase.eye);
+    window.__shotReady = true;
+    return;
+  }
   requestAnimationFrame(frame);
-  stepBreath(1 / 60);
-  air.uTime.value += 1 / 60;
-  air.uFullness.value = breath.fullness;
-  air.uFlow.value = breath.flow;
-  evening.step(1 / 60, camera.position);
-  terrain.step(camera);
-  flora.step(camera);
-  grass.step(camera.position);
-  landmarks.step(1 / 60, {});
-  sky.step(hour >= 5 ? 1 : 0);
-  lens.render(scene, camera);
-  frames += 1;
-  if (frames === 3) window.__shotReady = true;
+  if (sessionStorage.getItem('begin')) {
+    sessionStorage.removeItem('begin');
+    start();
+  }
+  window.giant = { game, map, start, get state() { return state; } };
 }
-frame();
+
+const renderer = openRenderer();
+if (renderer) open(renderer);

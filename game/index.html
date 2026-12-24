@@ -4,13 +4,115 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Let the Giant Sleep</title>
+<meta name="description" content="An open world on a sleeping giant. Sail a bed on her breath, choose quiet roads or quick ones, and settle five troubles before she wakes.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/ui/style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
-<canvas id="world" tabindex="0" aria-label="An open world on a sleeping giant"></canvas>
-<div id="hud"></div>
+<canvas id="open-world" tabindex="0" aria-label="The open world: a giant asleep under a patchwork quilt, seen from behind the night warden"></canvas>
+
+<div id="hud" hidden>
+  <div id="landmark-names" aria-hidden="true"></div>
+
+  <section id="task-card" class="cloth" aria-live="polite">
+    <div id="task-icon"></div>
+    <div>
+      <h2 id="task-title"></h2>
+      <p id="task-step"></p>
+      <div id="task-gauge" hidden><span id="gauge-label"></span><i><b id="gauge-fill"></b></i><span id="gauge-value"></span></div>
+    </div>
+    <div id="route-choice">
+      <button id="quiet-route" type="button"><kbd>1</kbd><span>Quiet way</span><strong id="quiet-length"></strong></button>
+      <button id="quick-route" type="button"><kbd>2</kbd><span>Quick way</span><strong id="quick-length"></strong></button>
+    </div>
+    <ol id="five-troubles"></ol>
+  </section>
+
+  <section id="minimap" class="cloth">
+    <canvas id="minimap-paper" width="640" height="406"></canvas>
+    <p><span id="place-now"></span><span id="finds"></span></p>
+  </section>
+
+  <section id="breath-dial" class="cloth">
+    <svg viewBox="-60 -60 120 120" aria-hidden="true">
+      <circle r="50" class="dial-face"/><circle id="breath-ring" r="50" pathLength="100"/>
+      <g id="breath-arrow"><path d="M0 -36 L15 -8 L6 -11 L6 30 L-6 30 L-6 -11 L-15 -8 Z"/></g>
+    </svg>
+    <p><strong id="breath-name"></strong><span id="breath-help"></span></p>
+    <p id="speed"><strong id="speed-value">0</strong><span id="surface-name"></span></p>
+  </section>
+
+  <section id="stir-meter" class="cloth">
+    <svg viewBox="0 0 160 84" aria-hidden="true">
+      <defs><clipPath id="eye-opening"><path id="eye-hole"/></clipPath></defs>
+      <g clip-path="url(#eye-opening)"><rect width="160" height="84" fill="#fffaf0"/><circle cx="80" cy="44" r="25" fill="#4f8f7a"/><circle cx="80" cy="44" r="12" fill="#1f1a26"/><circle cx="88" cy="36" r="5" fill="#fff"/></g>
+      <path id="eye-lid" class="lash-line"/><path id="eye-lashes" class="lash-line"/>
+    </svg>
+    <p><strong id="stir-name"></strong><i><b id="stir-fill"></b></i></p>
+  </section>
+
+  <div id="prompt" hidden><kbd>E</kbd><span></span></div>
+  <div id="spoken" hidden><strong></strong><span></span></div>
+  <div id="hint" class="cloth" hidden></div>
+  <div id="toasts"></div>
+  <div id="banner" hidden><h1></h1><p></p></div>
+</div>
+
+<section id="world-map" hidden aria-label="Map of the giant">
+  <div id="map-sheet">
+    <canvas id="map-paper"></canvas>
+    <aside id="map-legend">
+      <h1>The Night Warden's Map</h1>
+      <p>Pick a trouble, or click anywhere to set a pin.</p>
+      <ol id="map-troubles"></ol>
+      <div id="map-routes"></div>
+      <ul id="map-tally"></ul>
+      <p class="map-keys"><kbd>1</kbd> quiet way <kbd>2</kbd> quick way <kbd>M</kbd> fold the map</p>
+    </aside>
+  </div>
+</section>
+
+<section id="title-screen">
+  <div id="title-words">
+    <h1>Let the<br>Giant Sleep</h1>
+    <p>She is the whole world, and she is having a bad night.</p>
+    <div id="title-buttons" hidden>
+      <button id="continue-night" type="button" hidden>Continue the night</button>
+      <button id="begin-night" type="button">Begin the night watch</button>
+    </div>
+    <div id="loading"><i><b id="loading-fill"></b></i><span id="loading-words">Smoothing the quilt</span></div>
+    <p class="title-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move and steer <kbd>Space</kbd> jump, or raise the sail <kbd>E</kbd> do things <kbd>F</kbd> hum <kbd>M</kbd> map</p>
+  </div>
+</section>
+
+<section id="pause-screen" hidden>
+  <div class="cloth">
+    <h1>Resting a moment</h1>
+    <dl>
+      <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk, or pedal, brake and steer the bed</dd>
+      <dt><kbd>Space</kbd></dt><dd>Jump on foot, hold to glide. Hold on the bed to raise the sail</dd>
+      <dt><kbd>Shift</kbd></dt><dd>Tiptoe: she cannot feel it</dd>
+      <dt><kbd>E</kbd></dt><dd>Climb on and off, talk, do what is needed</dd>
+      <dt><kbd>F</kbd></dt><dd>Hum the lullaby: calms her, and calls sheep</dd>
+      <dt><kbd>Q</kbd></dt><dd>Whistle for the bed</dd>
+      <dt><kbd>1</kbd><kbd>2</kbd></dt><dd>Follow the quiet way or the quick way</dd>
+      <dt><kbd>M</kbd></dt><dd>Map</dd>
+      <dt><kbd>N</kbd></dt><dd>Sound on or off</dd>
+    </dl>
+    <div><button id="resume" type="button">Back to it</button><button id="start-over" type="button">Start a new night</button></div>
+  </div>
+</section>
+
+<section id="ending" hidden>
+  <div>
+    <h1>Good night.</h1>
+    <p id="ending-line"></p>
+    <dl id="ending-tally"></dl>
+    <div><button id="stay-up" type="button">Stay up and fly</button><button id="new-night" type="button">A new night</button></div>
+  </div>
+</section>
+
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

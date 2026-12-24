@@ -301,6 +301,22 @@ export function createSailbed(scene) {
     return events;
   };
 
+  /** Nobody aboard: brakes on, sheet down, rising and falling with the ground. */
+  bed.rest = (dt) => {
+    bed.sail = damp(bed.sail, 0, 6, dt);
+    bed.fill = damp(bed.fill, 0, 6, dt);
+    bed.steer = damp(bed.steer, 0, 6, dt);
+    bed.speed = 0;
+    bed.vx = 0;
+    bed.vz = 0;
+    const floor = floorAt(bed.x, bed.z, bed.y + 0.6);
+    bed.vy = bed.y > floor + 0.05 ? bed.vy - GRAVITY * dt : 0;
+    bed.y = Math.max(floor, bed.y + bed.vy * dt);
+    if (bed.vy === 0) bed.y = floor;
+    bed.grounded = bed.vy === 0;
+    settle(1 - Math.exp(-8 * dt));
+  };
+
   /** Free flight, once she has sighed: the sheet is a wing. Pitch with the throttle keys, bank to turn. */
   bed.fly = (dt, controls) => {
     bed.steer = damp(bed.steer, controls.steer, 3.5, dt);

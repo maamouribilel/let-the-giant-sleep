@@ -142,10 +142,12 @@ Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   bare *= 0.9 + 0.2 * fine;
   bare = mix(bare, vec3(0.36, 0.15, 0.08), spots(p + 9.0 * vec2(mottle(p * 0.03), mottle(p * 0.03 + 5.0)), 17.0, 1.1, w) * 0.55);
   bare = mix(bare, vec3(0.62, 0.115, 0.095), b.a * 0.85);
-  float moss = smoothstep(0.55, 0.72, mottle(p * 0.028 + 3.0)) * (1.0 - smoothstep(0.3, 0.6, slope)) * (1.0 - b.a);
-  bare = mix(bare, vec3(0.33, 0.36, 0.10), moss * 0.8);
+  float moss = smoothstep(0.62, 0.68, mottle(p * 0.028 + 3.0) + fray * 0.35) * (1.0 - smoothstep(0.3, 0.6, slope)) * (1.0 - b.a);
+  bare = mix(bare, vec3(0.20, 0.28, 0.07) * (0.7 + 0.6 * fine), moss * 0.9);
   vec4 c = texture2D(uSharesC, uv);
   bare = mix(bare, vec3(0.05, 0.02, 0.015), smoothstep(0.3, 0.6, c.g) * 0.9);
+  // Where grass meets her, it grows thick and dark in the crease.
+  g.color = mix(g.color, vec3(0.085, 0.15, 0.045), smoothstep(0.02, 0.45, a.g) * (1.0 - pillow) * 0.8);
   g.color = mix(g.color, bare, skin);
   g.grass = mix(g.grass, 0.18 + moss * 0.7, skin);
 

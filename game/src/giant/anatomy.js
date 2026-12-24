@@ -118,14 +118,15 @@ function faceDetail(x, z) {
   h += bump(x, az, -570, 43, 24, 30, -9); // socket
   h += Math.max(0, dome(x, az, -567, 43, 21, 26, 11, 0.6)); // closed lid
   h += bump(x, az, -520, 62, 38, 34, 7); // cheek
-  h += welt(x, z, -598, 0, -530, 0, 19, 5, 19); // bridge of the nose
-  h += Math.max(0, dome(x, z, -517, 0, 25, 22, 15, 0.5)); // tip
-  h += bump(x, az, -508, 20, 14, 11, 11); // wings
-  h += bump(x, az, -493, 10, 5.5, 6, -9); // nostrils
-  h += bump(x, z, -486, 0, 8, 4, -2.5); // groove above the lip
-  h += welt(x, az, -482, 5, -477, 27, 8, 7, 3); // upper lip
-  h += welt(x, az, -474, 0, -475, 33, 3.6, -8, -3); // the line of the mouth
-  h += welt(x, az, -465, 5, -471, 24, 9, 9, 3); // lower lip
+  let nose = limb(x, z, [-600, 0, 15, 4], [-526, 0, 20, 22], 0, 0.5); // bridge
+  nose = smoothMax(nose, dome(x, z, -520, 0, 24, 21, 26, 0.5), 5); // tip
+  nose = smoothMax(nose, dome(x, az, -508, 17, 13, 12, 17, 0.5), 4); // wings
+  h += Math.max(0, nose);
+  h += bump(x, az, -494, 10, 5.5, 6, -9); // nostrils
+  h += bump(x, z, -487, 0, 6, 4, -2.5); // groove above the lip
+  h += Math.max(0, limb(x, az, [-482, 3, 7.5, 7], [-477, 27, 4.5, 2.5], 0, 0.5)); // upper lip
+  h += Math.max(0, limb(x, az, [-465, 0, 8.5, 9], [-470, 24, 5, 3], 0, 0.5)); // lower lip
+  h += welt(x, az, -474, 0, -475, 33, 3, -5, -2); // the line of the mouth
   h += bump(x, z, -438, 0, 23, 27, 17); // chin
   return h * 1.3;
 }

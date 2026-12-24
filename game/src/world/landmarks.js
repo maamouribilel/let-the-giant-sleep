@@ -56,9 +56,13 @@ const THREADS = ['#d4504a', '#2f8f95', '#e3a93c', '#7d5a9c', '#5f9150', '#e08a9b
 export const BRASS_GLSL = /* glsl */ `
   vec3 brassGaze = normalize(vWorld - cameraPosition);
   vec3 brassNormal = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
-  float shine = pow(max(dot(reflect(brassGaze, brassNormal), uSunDir), 0.0), 14.0);
+  vec3 brassMirror = reflect(brassGaze, brassNormal);
+  float shine = pow(max(dot(brassMirror, uSunDir), 0.0), 10.0);
   float edge = pow(1.0 - max(dot(-brassGaze, brassNormal), 0.0), 3.0);
-  emissiveExtra += uSunColor * vec3(1.0, 0.8, 0.45) * (shine * 1.5 + edge * 0.16);`;
+  // What brass shows is mostly the sky and the clouds: pale at the horizon, a dark line just under it.
+  vec3 brassSky = mix(mix(uFogSun, uFogColor, 0.35), uFogColor * 0.55, smoothstep(0.05, 0.75, brassMirror.y));
+  brassSky *= mix(0.35, 1.0, smoothstep(-0.22, 0.03, brassMirror.y));
+  emissiveExtra += vec3(1.0, 0.72, 0.30) * (brassSky * (0.42 + 0.3 * edge) + uSunColor * shine * 1.6);`;
 
 /** Windows and lamps: a warm glow by day, and the brightest thing in sight by night. */
 export const LAMP_GLSL = 'emissiveExtra += diffuseColor.rgb * mix(0.35, 2.6, uNight);';

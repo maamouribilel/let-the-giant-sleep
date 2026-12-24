@@ -114,7 +114,7 @@ export function createWarden(scene) {
   };
 
   /** One step on foot. `move` is the wished direction in the world, up to length 1. Returns events for sound and noise. */
-  pim.walk = (dt, move, { tiptoe, jump, hum }) => {
+  pim.walk = (dt, move, { tiptoe, jump, hum, glide }) => {
     const events = { landed: 0, step: false, jumped: false, bounced: false };
     pim.tiptoe = tiptoe;
     pim.humming = hum && pim.grounded;
@@ -161,6 +161,13 @@ export function createWarden(scene) {
     if (!pim.grounded) {
       pim.airTime += dt;
       pim.vy -= GRAVITY * dt;
+      // Coat held open: down you come, slowly, and wherever you point.
+      pim.gliding = glide && pim.airTime > 0.45 && pim.vy < -3;
+      if (pim.gliding) {
+        pim.vy = damp(pim.vy, -4.4, 8, dt);
+        pim.vx = damp(pim.vx, move.x * 14, 1.6, dt);
+        pim.vz = damp(pim.vz, move.z * 14, 1.6, dt);
+      }
       pim.y += pim.vy * dt;
       if (pim.y <= floor) {
         pim.y = floor;

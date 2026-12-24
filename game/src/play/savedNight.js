@@ -1,0 +1,54 @@
+// The night so far, kept in the browser. Reload the page and the evening is as dark as you left it.
+const KEY = 'let-the-giant-sleep/night-1';
+
+export function newNight() {
+  return {
+    /** Troubles settled, buttons picked up, places found, sheep heard: all by id. */
+    settled: new Set(),
+    buttons: new Set(),
+    found: new Set(),
+    heard: new Set(),
+    /** Bedpost lamps that are lit. */
+    lamps: {},
+    /** Hints already given. */
+    told: {},
+    /** The trouble on the task card. */
+    tracked: 'milk',
+    wakings: 0,
+    seconds: 0,
+    metres: 0,
+    done: false,
+  };
+}
+
+const SETS = ['settled', 'buttons', 'found', 'heard'];
+
+export function saveNight(night, where, troubles) {
+  const plain = { ...night, where, troubles };
+  for (const key of SETS) plain[key] = [...night[key]];
+  try {
+    localStorage.setItem(KEY, JSON.stringify(plain));
+  } catch {
+    // Private windows may refuse to store anything: the night simply is not kept.
+  }
+}
+
+export function loadNight() {
+  try {
+    const plain = JSON.parse(localStorage.getItem(KEY));
+    if (!plain) return null;
+    const night = { ...newNight(), ...plain };
+    for (const key of SETS) night[key] = new Set(plain[key]);
+    return night;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetNight() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing was kept.
+  }
+}
