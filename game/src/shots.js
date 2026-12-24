@@ -40,14 +40,14 @@ function walk(game, { x, z, heading }) {
 }
 
 export const SCENES = {
-  // Off the top of her knee on a breath in, with the whole of her ahead.
+  // Off the top of her knee on a breath in, with the whole of her ahead and the mobile turning over her.
   cover: {
     night: night('tickle', [], ['palmstead', 'dairy', 'kneecap', 'tarn', 'pinwood'], 5),
     pose({ game, chase }) {
       setBreath(0.68);
-      ride(game, { x: 236, z: -58, heading: WEST - 0.08, speed: 24, up: 30 });
+      ride(game, { x: 214, z: -60, heading: WEST, speed: 24, up: 40 });
       press('Space');
-      chase.cut(WEST - 0.08, 0.3);
+      chase.cut(WEST, 0.18);
       return 44;
     },
   },
@@ -64,15 +64,16 @@ export const SCENES = {
       map.toggle(true);
     },
   },
-  // On foot through the village in the palm of her hand, the bed left by the road with two sheep aboard.
+  // On foot through the village in the palm of her hand, the bed left by the road with two sheep aboard,
+  // and the mobile over the rooftops with its first charm lit.
   village: {
     night: night('sheep', ['milk'], ['palmstead', 'dairy', 'lips', 'kneecap', 'pinwood'], 7, { lamps: { southEast: true } }),
     pose({ game, chase }) {
       game.troubles.byId.sheep.load({ states: ['aboard', 'aboard', 'lost', 'lost', 'lost'] });
       setBreath(0.1);
-      game.bed.placeAt(17, 417.5, 2.4);
-      walk(game, { x: 22, z: 425, heading: 3.1 });
-      chase.cut(3.1, 0.2);
+      game.bed.placeAt(22, 408, 2.4);
+      walk(game, { x: 34, z: 414, heading: 3.8 });
+      chase.cut(3.8, 0.04);
       return 40;
     },
   },
@@ -81,12 +82,12 @@ export const SCENES = {
     night: night('sheep', ['milk', 'tickle', 'foot', 'sheep', 'ringing'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'earwell', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'fence', 'southWest', 'southEast', 'northWest', 'bear', 'toes', 'pinwood'], 17, { done: true, lamps: { southWest: true, southEast: true, northWest: true, northEast: true } }),
     pose({ game, chase, world }) {
       setBreath(0.7);
-      ride(game, { x: -190, z: 86, heading: WEST - 0.2, speed: 27, up: 46 });
+      ride(game, { x: 60, z: 60, heading: WEST - 0.08, speed: 27, up: 60 });
       game.mode = 'fly';
       game.bed.flying = true;
       world.aurora = 1;
       press('Space');
-      chase.cut(WEST - 0.2, 0.12);
+      chase.cut(WEST - 0.08, 0.06);
       return 40;
     },
   },

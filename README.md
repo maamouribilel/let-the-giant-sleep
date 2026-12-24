@@ -28,9 +28,10 @@ build: Node 22 or newer runs the little server, and `game/` is plain static file
   bare skin, and she feels it: go too hard and she turns over.
 - **Five troubles, in any order.** Warm milk to carry without spilling, a dandelion under her nose, a
   slipped quilt to haul back over her toes, five sheep she has lost count of, three alarm clocks down
-  her ear. Each one settled makes the evening an hour darker, and the last sends you up into the sky.
+  her ear. Each one settled makes the evening an hour darker and lights its charm on the great mobile
+  over her bed, and the last sends you up into the sky.
 - **Plenty that nobody asks you to do.** 24 lost buttons that improve the bed, four bedpost lamps that
-  fill in the map, 19 places to find, seven people still up. The night is saved as you go.
+  fill in the map, 20 places to find, seven people still up. The night is saved as you go.
 
 | Key | |
 | --- | --- |

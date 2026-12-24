@@ -14,6 +14,7 @@ import { preparePlanner } from '../route/planner.js';
 import { createTroubles } from '../troubles/index.js';
 import { clamp, lerp, roundedBoxDistance, smoothstep } from '../util/math.js';
 import { heightAt, surfaceAt } from '../world/land.js';
+import { CHARM_NAMES } from '../world/cotMobile.js';
 import { floorAt, PLACES } from '../world/landmarks.js';
 import { createMotes } from '../world/motes.js';
 import { saveNight } from './savedNight.js';
@@ -80,6 +81,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     stir.level = 0;
     sound.play('settled', { step: count });
     hud.banner(`${trouble.title}, settled`, line, 'settled', count);
+    hud.toast(`The ${CHARM_NAMES[id]} lights up on her mobile`);
     game.pin = null;
     if (night.tracked === id) night.tracked = game.troubles.next(night.settled).id;
     game.autosave();
@@ -412,7 +414,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     const shotMode = { thrown: 'air', still: 'foot' }[game.mode] ?? game.mode;
     chase.step(dt, { ...game.at, mode: shotMode }, input.takeLook());
     game.motes.step(dt, game.at, viewHeight);
-    world.step(dt, { focus: game.at, camera: chase.eye, lamps: night.lamps });
+    world.step(dt, { focus: game.at, camera: chase.eye, night });
     game.fade = falling > 0 ? 1 - smoothstep(0.25, 0.65, falling) + smoothstep(0.85, 1.45, falling) : 1;
     sound.step(dt, { game, time });
     hud.step(dt, game, time);

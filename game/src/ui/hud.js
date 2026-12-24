@@ -237,7 +237,8 @@ export function createHud(portrait) {
       const inCorner = (x < 500 && y < 270) || (x > window.innerWidth - 460 && y < 330) || (x < 520 && y > window.innerHeight - 170) || (x > window.innerWidth - 330 && y > window.innerHeight - 190);
       const clash = taken.some(([a, b]) => Math.abs(a - x) < 170 && Math.abs(b - y) < 44);
       const underBanner = bannerFor > 0 && y < window.innerHeight * 0.4;
-      if (spot.z > 1 || Math.abs(spot.x) > 0.98 || Math.abs(spot.y) > 0.95 || inCorner || clash || underBanner) {
+      const cutOff = x < 100 || x > window.innerWidth - 100;
+      if (spot.z > 1 || cutOff || Math.abs(spot.y) > 0.95 || inCorner || clash || underBanner) {
         el.style.display = 'none';
         continue;
       }

@@ -130,7 +130,7 @@ async function open(renderer) {
     stepBreath(dt);
     game.bed.pose(dt, titleTime, 0);
     game.pim.pose(dt, titleTime);
-    world.step(dt, { focus: { x: 160, y: 40, z: 180 }, camera: chase.eye, lamps: night.lamps });
+    world.step(dt, { focus: { x: 160, y: 40, z: 180 }, camera: chase.eye, night });
   }
 
   function frame(now) {

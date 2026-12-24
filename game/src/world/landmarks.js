@@ -28,6 +28,7 @@ export const PLACES = [
   { id: 'fence', name: 'The Counting Fence', x: -596, z: -236, r: 34, line: 'One. Two. Three.' },
   { id: 'heartbeat', name: 'Heartbeat Ring', x: -226, z: 52, r: 26, line: 'Stand still and you can feel it.' },
   { id: 'shirtButtons', name: 'The Three Buttons', x: -236, z: 0, r: 26, line: 'The middle one is loose.' },
+  { id: 'mobile', name: 'Under the Mobile', x: -330, z: 0, r: 28, line: 'Five charms and a moon. One lights for every trouble you settle.' },
   { id: 'tarn', name: 'Navel Tarn', x: NAVEL.x, z: NAVEL.z, r: 44, line: 'Rain that fell in the night, and stayed.' },
   { id: 'kneecap', name: 'The Kneecap', x: KNEECAP.x, z: KNEECAP.z, r: 34, line: 'The top of the world, under a blanket.' },
   { id: 'pinwood', name: 'Pinwood', x: 350, z: 265, r: 52, line: 'Somebody was going to finish this hem.' },

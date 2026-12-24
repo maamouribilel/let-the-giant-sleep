@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import breath from '../giant/breath.js';
 import { air } from '../render/dress.js';
 import land, { surveyLand } from './land.js';
+import { createCotMobile } from './cotMobile.js';
 import { createEvening } from './evening.js';
 import { bakeFarShadows, followEvening } from './farShadows.js';
 import { createFlora } from './flora.js';
@@ -22,6 +23,7 @@ export async function buildOpenWorld(hour, onProgress) {
   evening.settle(hour, true);
   const paint = paintUniforms();
   const landmarks = createLandmarks(scene);
+  const mobile = createCotMobile(scene);
   const flora = createFlora(scene, CLEARINGS);
   const grass = createGrass(scene, paint);
   const terrain = createTerrain(scene, paint);
@@ -38,7 +40,8 @@ export async function buildOpenWorld(hour, onProgress) {
       paint.uCover.value = amount;
       land.footCovered = amount >= 0.97;
     },
-    step(dt, { focus, camera, lamps }) {
+    /** `night` is the saved night: which lamps are lit, which troubles are settled, and whether it is done. */
+    step(dt, { focus, camera, night }) {
       air.uTime.value += dt;
       air.uFullness.value = breath.fullness;
       air.uFlow.value = breath.flow * (1 + breath.gust * 0.5);
@@ -47,7 +50,8 @@ export async function buildOpenWorld(hour, onProgress) {
       terrain.step(camera);
       flora.step(camera);
       grass.step(focus);
-      landmarks.step(dt, lamps);
+      landmarks.step(dt, night.lamps);
+      mobile.step(dt, night.settled, night.done);
       sky.step(world.aurora);
     },
   };

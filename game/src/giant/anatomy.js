@@ -214,8 +214,12 @@ function bearHeight(x, z) {
 function shirtAmount(x, z) {
   const az = Math.abs(z);
   const collar = -306 - Math.min(az, 74) * 0.92;
-  const sleeve = Math.hypot(x + 325, az - 150);
-  return smoothstep(collar - 1.5, collar + 1.5, x) * Math.max(smoothstep(176, 172, az), smoothstep(148, 144, sleeve));
+  return smoothstep(collar - 1.5, collar + 1.5, x) * Math.max(smoothstep(176, 172, az), sleeveAmount(x, z));
+}
+
+/** Her short sleeves, which end above the elbow: 0 to 1. */
+function sleeveAmount(x, z) {
+  return smoothstep(148, 144, Math.hypot(x + 325, Math.abs(z) - 150));
 }
 
 /** The dark curve of her closed lashes, 0 to 1. */
@@ -344,7 +348,7 @@ export function shapeLand(x, z, out) {
     arm = smoothMax(arm, dome(x, z, -86, -98, 33, 30, 54, 0.45), 8);
     for (const finger of RESTING_FINGERS) arm = smoothMax(arm, chainHeight(x, z, finger), 4);
     const bare = smoothstep(-1.5, 1.5, arm - h);
-    const sleeve = shirtAmount(x, z) * bare;
+    const sleeve = Math.min(shirtAmount(x, z), sleeveAmount(x, z)) * bare;
     h = smoothMax(h, arm + sleeve * 2, 6);
     skin = Math.max(skin, bare);
     shirt = Math.max(shirt, sleeve);
