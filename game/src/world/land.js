@@ -106,6 +106,9 @@ export function slopeAt(x, z, reach = 2.5) {
   ];
 }
 
+/** Whether her face rises close behind a point: signs put up there should keep low, and not be drawn across it. */
+export const underHerFace = (x, z) => x < -430 && heightAtRest(x - 50, z) - heightAtRest(x, z) > 30;
+
 /** The index into SURFACES of what is underfoot. The cold foot is quilt once it has been covered. */
 export function kindAt(x, z) {
   const c = clamp(Math.round((x - GRID.minX) / GRID.cell), 0, GRID.cols - 1);

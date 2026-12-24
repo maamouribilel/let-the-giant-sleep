@@ -9,6 +9,7 @@ import { createWarden } from '../actors/warden.js';
 import { createVillagers } from '../actors/villagers.js';
 import { createLostButtons } from '../finds/lostButtons.js';
 import { createBedpostLamps } from '../finds/bedpostLamps.js';
+import { createNightPost } from '../errands/nightPost.js';
 import { createNavigator } from '../route/navigator.js';
 import { preparePlanner } from '../route/planner.js';
 import { createTroubles } from '../troubles/index.js';
@@ -42,10 +43,13 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     pin: null,
   };
   const { pim, bed, stir } = game;
+  /** Fit the bed with whatever has been earned so far. */
+  bed.trim = () => bed.model.trimmings.show(bed.gear, game.post.delivered().map((letter) => letter.color));
   preparePlanner();
   game.nav = createNavigator(scene);
   game.buttons = createLostButtons(game);
   game.posts = createBedpostLamps(game);
+  game.post = createNightPost(game);
   game.troubles = createTroubles(game);
 
   let time = 0;
@@ -64,12 +68,16 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   game.track = (id) => {
     night.tracked = id;
-    game.pin = null;
-    refreshGoal(true);
+    game.clearPin();
   };
-  game.setPin = (x, z) => {
-    game.pin = { x, z, name: 'your pin' };
-    refreshGoal(true);
+  /** Go somewhere of your own choosing. `errand` may rename the pin, and say what is to be done there. */
+  game.setPin = (x, z, errand = {}) => {
+    game.pin = { x, z, name: 'your pin', ...errand };
+    refreshGoal();
+  };
+  game.clearPin = () => {
+    game.pin = null;
+    refreshGoal();
   };
 
   game.settle = (id, line) => {
@@ -120,7 +128,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   game.finish = () => {
     game.ended = true;
     game.autosave();
-    hud.ending(night, game.buttons.items.length, PLACES.length);
+    hud.ending(night, { buttons: game.buttons.items.length, places: PLACES.length, letters: [game.post.delivered().length, game.post.letters.length] });
   };
 
   function mount() {
@@ -185,7 +193,10 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     yield* game.posts.offers();
     if (game.mode === 'foot') {
       if (!floatDown) yield { x: bed.x, z: bed.z, r: 3.6, from: 'foot', label: 'Climb onto the sail-bed', act: mount };
-      for (const who of game.villagers.people) yield { x: who.x, z: who.z, r: 4.2, from: 'foot', label: `Talk to ${who.name}`, act: () => game.say(who.name, game.villagers.nextLine(who, night)) };
+      for (const who of game.villagers.people) {
+        const talk = { label: `Talk to ${who.name}`, act: () => game.say(who.name, game.villagers.nextLine(who, night)) };
+        yield { x: who.x, z: who.z, r: 4.2, from: 'foot', ...(game.post.businessWith(who) ?? talk) };
+      }
     }
   }
 
@@ -223,8 +234,9 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       hud.place(place, night.found.size, PLACES.length);
       sound.play('place');
     }
-    if (game.pin && Math.hypot(game.pin.x - game.at.x, game.pin.z - game.at.z) < 9) {
-      game.pin = null;
+    // A letter's pin stays put until the letter has changed hands.
+    if (game.pin && !game.pin.letter && Math.hypot(game.pin.x - game.at.x, game.pin.z - game.at.z) < 9) {
+      game.clearPin();
       hud.toast('You have reached your pin', 'pin');
     }
   }

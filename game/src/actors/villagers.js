@@ -9,7 +9,7 @@ import { heightAt } from '../world/land.js';
 /** What they say depends on how the night is going: the first line whose `when` holds is used, then the ones after. */
 export const VILLAGERS = [
   {
-    id: 'nan', name: 'Nan Bobbin', x: 21, z: 414, coat: '#7d5a9c', cap: '#e3a93c', turn: -0.9,
+    id: 'nan', name: 'Nan Bobbin', x: 24.8, z: 407.4, coat: '#7d5a9c', cap: '#e3a93c', turn: 0.6,
     lines: [
       { when: (night) => night.settled.size === 0, say: ['She will not settle, warden. If she wakes she will sit up, and then where will the village be?', 'Five things are troubling her. Your map has them all. See to them in any order you like.', 'Sail with her breath, and do not go racing over bare skin: she feels it.'] },
       { when: (night) => night.settled.size === 5, say: ['Listen to that. She is nearly off.', 'Take the bed up to Lip Landing, dear. There is a long sigh coming.'] },
@@ -26,7 +26,7 @@ export const VILLAGERS = [
   {
     id: 'fir', name: 'Fir of Lashwood', x: -538, z: 52, coat: '#3f5a3a', cap: '#b8443a', turn: 0.8,
     lines: [
-      { when: (night) => night.settled.has('tickle'), say: ['I heard the sneeze. I expect they heard it at the feet.', 'Tiptoe through the lashes if you must. One heavy foot here and her eye twitches.'] },
+      { when: (night) => night.settled.has('tickle'), say: ['I heard the sneeze. I expect they heard it at the feet.', 'Tiptoe under the lashes if you must. One heavy foot here and her eye twitches.'] },
       { when: () => true, say: ['There is a dandelion gone to seed, right under her nose. No wonder.', 'Shake it while she breathes out. Only while she breathes OUT.'] },
     ],
   },
@@ -52,12 +52,19 @@ export const VILLAGERS = [
     ],
   },
   {
-    id: 'pip', name: 'Pip, up past bedtime', x: 30, z: 424, coat: '#5f9150', cap: '#e08a9b', turn: 0.4, small: true,
+    id: 'pip', name: 'Pip, up past bedtime', x: 90, z: 424, coat: '#5f9150', cap: '#e08a9b', turn: -2, small: true,
     lines: [
       { when: (night) => night.buttons.size >= 24, say: ['ALL of them? All twenty-four? You can have my cap.'] },
-      { when: () => true, say: ['She loses buttons all over. I sew them onto your bed when you find some, and it gets better!', 'Four makes a bigger sail. Nine makes the wheels hush. Fifteen makes it jump!'] },
+      { when: () => true, say: ['I come up on her finger to see her face. Everybody else is asleep, nearly.', 'She loses buttons all over. I sew them onto your bed when you find some, and it gets better!', 'Four makes a bigger sail. Nine makes the wheels hush. Fifteen makes it jump!'] },
     ],
   },
+];
+
+/** Others who are up on business of their own: round and round the village, `r` metres about a spot, at `pace` metres a second. */
+const STROLLERS = [
+  { x: 20, z: 404, r: 7.5, pace: 1.5, coat: '#d08a3c', cap: '#5f9150' }, { x: 34, z: 421, r: 5.4, pace: -1.2, coat: '#4f7fae', cap: '#efe6d6' },
+  { x: 11, z: 419, r: 6, pace: 1.1, coat: '#a5484f', cap: '#2f8f95' }, { x: 41, z: 398, r: 5, pace: -1.6, coat: '#6f9a5a', cap: '#e08a9b', small: true },
+  { x: 40.5, z: 397, r: 4, pace: -1.6, coat: '#e3a93c', cap: '#7d5a9c', small: true }, { x: 19, z: 393, r: 6.4, pace: 1.3, coat: '#efe6d6', cap: '#d4504a' },
 ];
 
 function peg({ coat, cap, small }) {
@@ -84,6 +91,30 @@ export function createVillagers(scene) {
     scene.add(mesh);
     return { ...who, mesh, facing: who.turn, talk: 0, told: 0 };
   });
+  const strollers = STROLLERS.map((who, i) => {
+    const mesh = new THREE.Mesh(peg(who), material);
+    mesh.castShadow = true;
+    mesh.customDepthMaterial = shadow;
+    scene.add(mesh);
+    return { ...who, mesh, along: i * 1.9 };
+  });
+
+  /** Pegs have no legs to speak of: they get about in small hops, and stop to look at the night warden. */
+  function stroll(dt, time, x, z) {
+    for (const who of strollers) {
+      who.mesh.visible = Math.hypot(who.x - x, who.z - z) < 260;
+      if (!who.mesh.visible) continue;
+      const { position } = who.mesh;
+      const watching = Math.hypot(position.x - x, position.z - z) < 3.4;
+      if (!watching) who.along += (who.pace / who.r) * dt;
+      const px = who.x + Math.cos(who.along) * who.r;
+      const pz = who.z + Math.sin(who.along) * who.r;
+      const heading = watching ? Math.atan2(x - px, z - pz) : Math.atan2(-Math.sin(who.along) * who.pace, Math.cos(who.along) * who.pace);
+      position.set(px, heightAt(px, pz) - 0.04 + (watching ? 0 : Math.abs(Math.sin(time * 5.2 + who.r)) * 0.2), pz);
+      who.mesh.rotation.set(0, dampAngle(who.mesh.rotation.y, heading, 7, dt), watching ? 0 : Math.sin(time * 5.2 + who.r) * 0.09);
+    }
+  }
+
   return {
     people,
     /** The next thing this one has to say tonight. */
@@ -95,6 +126,7 @@ export function createVillagers(scene) {
       return line;
     },
     step(dt, time, x, z) {
+      stroll(dt, time, x, z);
       for (const who of people) {
         const near = Math.hypot(who.x - x, who.z - z);
         if (near > 220) {

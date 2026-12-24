@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { cloth } from '../render/dress.js';
 import { ball, tube } from '../render/shapes.js';
 import { smoothstep } from '../util/math.js';
-import { heightAt } from '../world/land.js';
+import { heightAt, underHerFace } from '../world/land.js';
 
 const LIGHTS = 64;
 const GAP = 7;
@@ -39,11 +39,16 @@ export function createTrail(scene) {
   scene.add(beam);
 
   const matrix = new THREE.Matrix4();
-  const trail = { route: null, nearest: 0 };
+  /** `tall` is how much of its full height the beam stands to. */
+  const trail = { route: null, nearest: 0, tall: 1 };
 
   trail.show = (route) => {
     trail.route = route;
     trail.nearest = 0;
+    if (route) {
+      const end = route.points[route.points.length - 1];
+      trail.tall = underHerFace(end.x, end.z) ? 0.3 : 1;
+    }
     lights.visible = route !== null;
     beam.visible = route !== null;
     if (route) tint.value.set(route.quick ? QUICK_COLOR : QUIET_COLOR);
@@ -81,7 +86,7 @@ export function createTrail(scene) {
     const end = points[points.length - 1];
     const gone = Math.hypot(end.x - x, end.z - z);
     beam.position.set(end.x, heightAt(end.x, end.z) - 1, end.z);
-    beam.scale.set(1 + gone * 0.004, 1, 1 + gone * 0.004);
+    beam.scale.set(1 + gone * 0.004, trail.tall, 1 + gone * 0.004);
     beam.visible = gone > 9;
     beam.material.uniforms.uTime.value = time;
     return { off: best, left: points[points.length - 1].at - here, gone };

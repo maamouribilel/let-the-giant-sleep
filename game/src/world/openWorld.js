@@ -11,6 +11,7 @@ import { createFlora } from './flora.js';
 import { createGrass } from './grass.js';
 import { paintUniforms } from './groundPaint.js';
 import { CLEARINGS, createLandmarks } from './landmarks.js';
+import { createPinwheels } from './pinwheels.js';
 import { createSky } from './sky.js';
 import { createTerrain } from './terrain.js';
 
@@ -24,6 +25,7 @@ export async function buildOpenWorld(hour, onProgress) {
   const paint = paintUniforms();
   const landmarks = createLandmarks(scene);
   const mobile = createCotMobile(scene);
+  const pinwheels = createPinwheels(scene);
   const flora = createFlora(scene, CLEARINGS);
   const grass = createGrass(scene, paint);
   const terrain = createTerrain(scene, paint);
@@ -52,6 +54,7 @@ export async function buildOpenWorld(hour, onProgress) {
       grass.step(focus);
       landmarks.step(dt, night.lamps);
       mobile.step(dt, night.settled, night.done);
+      pinwheels.step(dt);
       sky.step(world.aurora);
     },
   };

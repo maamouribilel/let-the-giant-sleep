@@ -1,7 +1,7 @@
 // Let the Giant Sleep: an open world on a sleeping giant. This file only opens the page: it builds the
 // world, the game and the screens around it, and runs the frame loop. The world is in world/ (the
 // giant's own body in giant/), who moves on it in actors/, the way across it in route/, what there is
-// to do in troubles/ and finds/, and the night itself in play/game.js.
+// to do in troubles/, errands/ and finds/, and the night itself in play/game.js.
 import * as THREE from 'three';
 import { buildOpenWorld } from './world/openWorld.js';
 import { HOURS } from './world/evening.js';
@@ -117,12 +117,12 @@ async function open(renderer) {
   });
   window.addEventListener('pagehide', () => { if (state !== 'title' && !shot) game.autosave(); });
 
-  /** The world by itself behind the title: a slow sail along her, from the quilt toward her face. */
+  /** The world by itself behind the title: a slow drift over the quilt, with her face clear of the words. */
   function drift(dt) {
     titleTime += dt;
-    const a = Math.sin(titleTime * 0.045) * 0.5;
-    chase.eye.position.set(60 + a * 40, 116 + Math.sin(titleTime * 0.21) * 3, -262 + a * 50);
-    chase.eye.lookAt(-250 + a * 20, 30, 96);
+    const a = Math.sin(titleTime * 0.045);
+    chase.eye.position.set(70 + a * 34, 116 + Math.sin(titleTime * 0.21) * 3, -96 + a * 40);
+    chase.eye.lookAt(-470, 92, 118 + a * 16);
     if (chase.eye.fov !== 50) {
       chase.eye.fov = 50;
       chase.eye.updateProjectionMatrix();
@@ -130,7 +130,7 @@ async function open(renderer) {
     stepBreath(dt);
     game.bed.pose(dt, titleTime, 0);
     game.pim.pose(dt, titleTime);
-    world.step(dt, { focus: { x: 160, y: 40, z: 180 }, camera: chase.eye, night });
+    world.step(dt, { focus: { x: -60, y: 50, z: 10 }, camera: chase.eye, night });
   }
 
   function frame(now) {

@@ -108,7 +108,7 @@ export function createWarmMilk(game) {
     },
     shaken() { spill(35); },
     get breathing() { return breath.phase; },
-    save: () => ({}),
-    load() {},
+    save: () => ({ level }),
+    load(saved) { level = saved?.level ?? 0; },
   };
 }

@@ -8,6 +8,8 @@ import { PAINT_GLSL } from './groundPaint.js';
 const TILE = 60;
 const COARSENESS = [1, 2, 4];
 const SWITCH_AT = [260, 560];
+/** Her face is what you steer by from the far end of the bed, so its tiles are never drawn coarsely. */
+const isFace = ({ x, z }) => x < -430 && x > -740 && Math.abs(z) < 150;
 
 /** Triangles for one tile at one coarseness: the grid, then the skirt around it. */
 function tileIndex(step) {
@@ -87,6 +89,8 @@ export function createTerrain(scene, paint) {
         float along = abs(vWorld.x) > ${(790 - 40).toFixed(1)} && abs(vWorld.x) - 790.0 > abs(vWorld.z) - 480.0 ? vWorld.z : vWorld.x;
         vec3 ticking = mix(vec3(0.80, 0.73, 0.60), vec3(0.16, 0.25, 0.42), band(along, 12.0, 0.36, w));
         diffuseColor.rgb = mix(diffuseColor.rgb, ticking, smoothstep(-4.5, -3.0, rim));
+        // By moonlight her skin keeps a little of its own warmth.
+        emissiveExtra += ground.color * vec3(0.30, 0.15, 0.10) * ground.warm * uNight;
         emissiveExtra += vec3(0.7, 0.85, 1.0) * ground.snow * step(0.985, grain(vWorld.xz * 6.0)) * 0.5 * clamp(1.0 - w, 0.0, 1.0);
       `,
     },
@@ -112,7 +116,7 @@ export function createTerrain(scene, paint) {
       for (const tile of tiles) {
         const { center, radius } = tile.geometry.boundingSphere;
         const d = center.distanceTo(camera.position) - radius;
-        const level = d < SWITCH_AT[0] ? 0 : d < SWITCH_AT[1] ? 1 : 2;
+        const level = d < SWITCH_AT[0] || isFace(center) ? 0 : d < SWITCH_AT[1] ? 1 : 2;
         if (tile.geometry.index !== indices[level]) tile.geometry.setIndex(indices[level]);
       }
     },

@@ -9,6 +9,7 @@ import { clamp, damp, lerp, smoothstep } from '../util/math.js';
 import { surfaceAt, slopeAt } from '../world/land.js';
 import { BRASS_GLSL, floorAt } from '../world/landmarks.js';
 import { trunksNear } from '../world/flora.js';
+import { createTrimmings } from './bedTrimmings.js';
 
 const GRAVITY = 19;
 const PEDAL_SPEED = 13.5;
@@ -106,14 +107,18 @@ function buildBed() {
   sheet.frustumCulled = false;
   const yard = part([bar([-SAIL.width / 2 - 0.1, 0, 0], [SAIL.width / 2 + 0.1, 0, 0], 0.045, '#8a5a38')]);
   hull.add(sheet, yard);
-  return { root, hull, wheels, sheet, yard, light, rest: Float32Array.from(geometry.attributes.position.array) };
+  const trimmings = createTrimmings({ hull, wheels }, part);
+  return { root, hull, wheels, sheet, yard, light, trimmings, rest: Float32Array.from(geometry.attributes.position.array) };
 }
 
+/** How much larger the bigger sheet is than the first one. */
+const BIGGER = 1.18;
+
 /** Haul the sheet up or down and let it belly out. `fill` runs from -1 (aback) to 1 (full). */
-function shapeSail(model, raised, fill, time) {
+function shapeSail(model, raised, fill, time, size) {
   const p = model.sheet.geometry.attributes.position;
-  const height = lerp(0.16, SAIL.height, raised);
-  const top = SAIL.foot + lerp(0.5, SAIL.height, raised);
+  const height = lerp(0.16, SAIL.height * size, raised);
+  const top = SAIL.foot + lerp(0.5, SAIL.height * (1 + (size - 1) * 0.7), raised);
   const slack = 1 - Math.min(1, Math.abs(fill) * 1.4);
   for (let i = 0; i < p.count; i += 1) {
     const u = model.rest[i * 3] / SAIL.width + 0.5;
@@ -121,11 +126,12 @@ function shapeSail(model, raised, fill, time) {
     const belly = Math.sin(u * Math.PI) * Math.sin(Math.min(1, (1 - v) * 0.86 + 0.12) * Math.PI);
     const flap = Math.sin(time * 13 + u * 5 + v * 6) * 0.13 * slack * (1 - v) * raised;
     const furl = (1 - raised) * 0.09 * Math.sin(v * 40);
-    p.setXYZ(i, model.rest[i * 3] * (1 - 0.09 * Math.abs(fill) * belly), top - (1 - v) * height, 1.08 + belly * fill * 1.15 * raised + flap + furl);
+    p.setXYZ(i, model.rest[i * 3] * size * (1 - 0.09 * Math.abs(fill) * belly), top - (1 - v) * height, 1.08 + belly * fill * 1.15 * raised + flap + furl);
   }
   p.needsUpdate = true;
   model.sheet.geometry.computeVertexNormals();
   model.yard.position.set(0, top, 1.05);
+  model.yard.scale.x = size;
 }
 
 const wind = { x: 0, z: 0 };
@@ -372,7 +378,8 @@ export function createSailbed(scene) {
     const shake = bed.grounded ? Math.min(1, Math.abs(bed.speed) / 24) * 0.02 : 0;
     model.hull.position.y = bed.lean * 0.16 + Math.sin(time * 31) * shake;
     model.hull.rotation.set(0, 0, bed.grounded ? bed.steer * Math.min(1, Math.abs(bed.speed) / 20) * 0.09 : 0);
-    shapeSail(model, bed.sail, bed.fill, time);
+    shapeSail(model, bed.sail, bed.fill, time, bed.gear.sheet ? BIGGER : 1);
+    model.trimmings.flutter(time, bed.speed);
     model.light.intensity = 9 * night;
   };
 

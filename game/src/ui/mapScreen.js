@@ -1,11 +1,14 @@
-// The big map, unfolded: pick a trouble to follow, compare the two ways there, or put a pin anywhere.
+// The big map, unfolded: pick a trouble or a letter to follow, compare the two ways there, or put a
+// pin anywhere. The logbook of everything else there is to find runs down its side.
 import { BED } from '../giant/anatomy.js';
 import { roundedBoxDistance } from '../util/math.js';
-import { PLACES } from '../world/landmarks.js';
-import { drawArrow, drawMarker, drawRoutes, fromMap, furnishMap, letterMap, PORTRAIT } from './paperMap.js';
+import { writeLogbook } from './logbook.js';
+import { drawArrow, drawLetter, drawMarker, drawRoutes, fromMap, furnishMap, letterMap, PORTRAIT } from './paperMap.js';
 import { QUICK_COLOR, QUIET_COLOR } from '../route/trail.js';
 
 const $ = (id) => document.getElementById(id);
+/** Kept in step with #map-sheet in style.css. */
+const LEGEND_WIDTH = 330;
 
 export function createMapScreen(portrait, game) {
   const canvas = $('map-paper');
@@ -16,7 +19,7 @@ export function createMapScreen(portrait, game) {
   function draw() {
     // In a tall window the notes go underneath (style.css does the same), so the map may be as wide as it likes.
     const tall = window.innerWidth < window.innerHeight;
-    const width = Math.min(window.innerWidth * 0.96 - (tall ? 0 : 306), ((window.innerHeight * (tall ? 0.54 : 0.94)) / PORTRAIT.height) * PORTRAIT.width);
+    const width = Math.min(window.innerWidth * 0.96 - (tall ? 0 : LEGEND_WIDTH), ((window.innerHeight * (tall ? 0.54 : 0.94)) / PORTRAIT.height) * PORTRAIT.width);
     const ratio = Math.min(window.devicePixelRatio, 2);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${(width / PORTRAIT.width) * PORTRAIT.height}px`;
@@ -36,8 +39,9 @@ export function createMapScreen(portrait, game) {
     game.troubles.five.forEach((t, i) => {
       if (!game.night.settled.has(t.id)) drawMarker(pen, t.home.x, t.home.z + (t.id === 'tickle' ? -14 : 0), s, (t === game.tracked() ? 19 : 15) * s, t === game.tracked() ? '#c23a3a' : '#7d4a5a', String(i + 1));
     });
+    for (const letter of game.post.carried()) drawLetter(pen, letter.reader.x, letter.reader.z, s, 13 * s, '#c23a3a');
     if (game.night.settled.size === 5) drawMarker(pen, game.troubles.sigh.home.x, game.troubles.sigh.home.z, s, 19 * s, '#35437f', '☾');
-    if (game.pin) drawMarker(pen, game.pin.x, game.pin.z, s, 13 * s, '#1f8f84', '×');
+    if (game.pin && !game.pin.letter) drawMarker(pen, game.pin.x, game.pin.z, s, 13 * s, '#1f8f84', '×');
     if (game.mode === 'foot') drawMarker(pen, game.bed.x, game.bed.z, s, 11 * s, '#1f8f84', 'b');
     drawArrow(pen, game.at.x, game.at.z, game.at.heading, s, 21 * s);
   }
@@ -63,12 +67,15 @@ export function createMapScreen(portrait, game) {
     const { nav } = game;
     const feel = (route) => {
       if (route.loud <= 24) return 'soft all the way: she will not feel a thing';
-      return route.loud < route.length * 0.14 ? `soft but for ${route.loud} m: go gently there` : `${route.loud} m of it on bare skin: she will feel that`;
+      return route.loud < route.length * 0.14 ? `soft but for ${route.loud} m: go gently there` : `${route.loud} m on bare skin: she will feel it`;
     };
     const row = (route, color, name) => (route ? `<div class="${route === nav.chosen() ? 'chosen' : ''}" style="--way:${color}"><span>${name}</span><span>${Math.round(route.length)} m</span><small>${feel(route)}</small></div>` : '');
     $('map-routes').innerHTML = nav.goal ? row(nav.quiet, QUIET_COLOR, 'Quiet way') + row(nav.quick, QUICK_COLOR, 'Quick way') : '';
-    const lit = Object.values(game.night.lamps).filter(Boolean).length;
-    $('map-tally').innerHTML = [['Lost buttons', `${game.night.buttons.size} of ${game.buttons.items.length}`], ['Places found', `${game.night.found.size} of ${PLACES.length}`], ['Bedpost lamps lit', `${lit} of 4`]].map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('');
+    writeLogbook($('logbook'), game, (letter) => {
+      game.post.follow(letter);
+      game.sound.play('tick');
+      refresh();
+    });
   }
 
   function refresh() {

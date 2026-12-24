@@ -1,11 +1,14 @@
-// The giant's body, written as land. She lies on her back with her head in the west (-x), her feet
-// in the east (+x) and her face to the sky. Every hill in the world is one of the parts below, so
-// the map of the island is a portrait of her. Metres throughout; y is up, +z is south.
+// The giant's body, written as land. She lies on her back with her feet in the east (+x) and her
+// head in the west (-x), propped on a second pillow so that her sleeping face looks down the whole
+// bed. Every hill in the world is one of the parts below, so the map of the island is a portrait of
+// her. Metres throughout; y is up, +z is south.
 import { clamp, layeredNoise, lerp, roundedBoxDistance, smoothMax, smoothstep, valueNoise } from '../util/math.js';
 
 /** The bed she lies on: a rounded slab of meadow, with a sea of cloud past its edge. */
 export const BED = { halfX: 790, halfZ: 480, corner: 90 };
 export const HEAD = { x: -565, z: 0 };
+/** The top of her head, where every lock of hair starts from. */
+export const CROWN = { x: -648, z: 0 };
 export const MOUTH = { x: -474, z: 0 };
 export const NOSTRIL = { x: -494, z: 0 };
 export const CHEST = { x: -175, z: 0, rx: 195, rz: 170 };
@@ -108,7 +111,9 @@ function pillowHeight(x, z) {
   const inside = -roundedBoxDistance(px, z, 172 * pinch, 296 * pinch, 70);
   if (inside < -40) return OUTSIDE;
   const t = clamp(inside / 78, -1, 1);
-  return t >= 0 ? 34 * (1 - (1 - t) ** 2) ** 0.62 : 34 * t * 2;
+  // Plumper behind her head, where a second pillow is pushed in under the first.
+  const plump = 34 + 44 * smoothstep(-590, -715, x) * smoothstep(290, 150, Math.abs(z));
+  return t >= 0 ? plump * (1 - (1 - t) ** 2) ** 0.62 : 34 * t * 2;
 }
 
 function faceDetail(x, z) {
@@ -117,9 +122,9 @@ function faceDetail(x, z) {
   h += welt(x, az, -602, 20, -598, 66, 13, 9, 6); // brow
   h += bump(x, az, -570, 43, 24, 30, -9); // socket
   h += Math.max(0, dome(x, az, -567, 43, 21, 26, 11, 0.6)); // closed lid
-  h += bump(x, az, -520, 62, 38, 34, 7); // cheek
-  let nose = limb(x, z, [-600, 0, 15, 4], [-526, 0, 20, 22], 0, 0.5); // bridge
-  nose = smoothMax(nose, dome(x, z, -520, 0, 24, 21, 26, 0.5), 5); // tip
+  h += bump(x, az, -520, 62, 38, 34, 10); // cheek
+  let nose = limb(x, z, [-592, 0, 12, 1], [-530, 0, 17, 15], 0, 0.5); // bridge
+  nose = smoothMax(nose, dome(x, z, -519, 0, 24, 21, 26, 0.5), 5); // tip
   nose = smoothMax(nose, dome(x, az, -508, 17, 13, 12, 17, 0.5), 4); // wings
   h += Math.max(0, nose);
   h += bump(x, az, -494, 10, 5.5, 6, -9); // nostrils
@@ -131,17 +136,29 @@ function faceDetail(x, z) {
   return h * 1.3;
 }
 
-/** The head without its hair. */
+/** How steeply her face is propped, and where that starts: just above her lips, which stay level enough to land on. */
+const PROP = { from: -494, to: -622, slope: 0.76 };
+
+/** The head without its hair: a face tilted up to look down the bed, and the round of the skull behind it. */
 function headHeight(x, z) {
-  const jaw = 1 - 0.27 * smoothstep(-520, -425, x);
-  return dome(x, z, HEAD.x, HEAD.z, 146, 106 * jaw, 104, 0.5);
+  const across = 106 * (1 - 0.27 * smoothstep(-520, -425, x) + 0.12 * smoothstep(-545, -610, x));
+  const lying = dome(x, z, HEAD.x, HEAD.z, 146, across, 104, 0.5);
+  if (lying <= 0) return lying;
+  const up = smoothMax(clamp(PROP.from - x, -60, PROP.from - PROP.to), 0, 34) * PROP.slope;
+  // The higher the face, the fuller its sides: a round head, not a peak.
+  const full = dome(x, z, HEAD.x, HEAD.z, 146, across, 104, lerp(0.5, 0.36, smoothstep(0, 60, up)));
+  const skull = dome(x, z, -640, 0, 76, 116, 226, 0.42);
+  return smoothMax(full * (1 + up / 104), skull, 22);
 }
+
+/** Her hair stands off her head: this is its outside, from the fringe round to the pillow. */
+const hairHeight = (x, z) => dome(x, z, -634, 0, 92, 130, 240, 0.42);
 
 /** How deep a point is in the hair, 0 to 1: a cap over the crown, then locks fanned over the pillow. */
 function hairAmount(x, z) {
   const hx = x - HEAD.x;
   const az = Math.abs(z);
-  const hairline = Math.min(-66 + (az * az) / 190, 14 + 5 * Math.sin(az * 0.11));
+  const hairline = Math.min(-60 + (az * az) / 230 + 2.5 * Math.sin(az * 0.42), 14 + 5 * Math.sin(az * 0.11));
   const cap = smoothstep(4, -8, hx - hairline);
   if (cap <= 0) return 0;
   const angle = Math.atan2(z, -hx);
@@ -149,11 +166,13 @@ function hairAmount(x, z) {
   return cap * smoothstep(0, -16, Math.hypot(hx, z * 1.12) - reach);
 }
 
+/** Combed ridges running out from the crown, finer where they are close together. */
 function hairStrands(x, z) {
-  const hx = x - HEAD.x;
-  const angle = Math.atan2(z, -hx);
-  const r = Math.hypot(hx, z);
-  return 5 + 3.4 * Math.sin(angle * 34 + Math.sin(r * 0.02 + angle * 3) * 1.6) + 2 * Math.sin(angle * 81 + r * 0.03);
+  const cx = x - CROWN.x;
+  const angle = Math.atan2(z, -cx);
+  const r = Math.hypot(cx, z);
+  const deep = Math.min(1, r / 150);
+  return 5 + deep * (3.4 * Math.sin(angle * 34 + Math.sin(r * 0.02 + angle * 3) * 1.6) + 2 * Math.sin(angle * 81 + r * 0.03));
 }
 
 /** The braid's ridge, pinched into plaits along its length. Returns [height, amount]. */
@@ -227,7 +246,7 @@ export function lashAmount(x, z) {
   const across = (Math.abs(z) - 43) / 23;
   if (Math.abs(across) > 1.05) return 0;
   const curve = -549 - 11 * across * across;
-  return smoothstep(3.4, 1.4, Math.abs(x - curve)) * smoothstep(1.05, 0.9, Math.abs(across));
+  return smoothstep(4.4, 2.2, Math.abs(x - curve)) * smoothstep(1.05, 0.9, Math.abs(across));
 }
 
 /** Her eyebrows, 0 to 1: a thicket on each side. */
@@ -308,7 +327,7 @@ export function shapeLand(x, z, out) {
       skin = Math.max(skin, amount);
     }
     hair = hairAmount(x, z) * (1 - earShape(x, z, z < 0 ? -1 : 1)[1]);
-    if (hair > 0) h += hair * hairStrands(x, z);
+    if (hair > 0) h = lerp(h, smoothMax(h, hairHeight(x, z), 10), hair) + hair * hairStrands(x, z);
     const brow = browAmount(x, z);
     if (brow > 0) {
       h += brow * 2.5;

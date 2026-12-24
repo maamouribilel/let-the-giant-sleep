@@ -7,7 +7,7 @@ import { heightAt } from '../world/land.js';
 
 export const BUTTONS = [
   [64, 372], [178, 394], [66, 327], [-150, 352], [-226, 336], [-316, 150], [-300, 60], [-404, 26], [-438, -4], [-520, 0], [-603, 44], [-556, -136],
-  [-700, 60], [-690, -226], [-420, 300], [-86, -98], [-206, -300], [138, -418], [205, -424], [246, 96], [420, 8], [352, 262], [600, 66], [690, -40],
+  [-704, 94], [-690, -226], [-420, 300], [-86, -98], [-206, -300], [138, -418], [205, -424], [246, 96], [420, 8], [352, 262], [600, 66], [690, -40],
 ];
 
 /** What the bed gets, and at how many buttons. */
@@ -42,14 +42,15 @@ export function createLostButtons(game) {
     const n = game.night.buttons.size;
     for (const g of GEAR) game.bed.gear[g.id] = n >= g.at;
     game.stir.hush = game.bed.gear.tyres ? 0.55 : 1;
+    game.bed.trim();
   };
 
   return {
     items,
-    /** Shown on the map once the lamp over that quarter is lit. */
+    /** Shown on the map once the lamp over that quarter is lit, or someone has told you of it. */
     known(item) {
       const lamp = `${item.z > 0 ? 'south' : 'north'}${item.x > 0 ? 'East' : 'West'}`;
-      return !game.night.buttons.has(item.id) && Boolean(game.night.lamps[lamp]);
+      return !game.night.buttons.has(item.id) && (Boolean(game.night.lamps[lamp]) || game.night.tips.has(item.id));
     },
     step(dt, time) {
       const { at, night } = game;

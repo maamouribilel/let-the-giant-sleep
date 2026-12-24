@@ -3,11 +3,14 @@ const KEY = 'let-the-giant-sleep/night-1';
 
 export function newNight() {
   return {
-    /** Troubles settled, buttons picked up, places found, sheep heard: all by id. */
+    /** Troubles settled, buttons picked up, buttons somebody has told you of, places found, sheep heard: all by id. */
     settled: new Set(),
     buttons: new Set(),
+    tips: new Set(),
     found: new Set(),
     heard: new Set(),
+    /** The night post: each letter, by who wrote it, is 'carried' or 'delivered' once you have taken it. */
+    post: {},
     /** Bedpost lamps that are lit. */
     lamps: {},
     /** Hints already given. */
@@ -21,7 +24,7 @@ export function newNight() {
   };
 }
 
-const SETS = ['settled', 'buttons', 'found', 'heard'];
+const SETS = ['settled', 'buttons', 'tips', 'found', 'heard'];
 
 export function saveNight(night, where, troubles) {
   const plain = { ...night, where, troubles };

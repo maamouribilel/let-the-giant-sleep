@@ -52,8 +52,10 @@
     <p><strong id="stir-name"></strong><i><b id="stir-fill"></b></i></p>
   </section>
 
-  <div id="prompt" hidden><kbd>E</kbd><span></span></div>
-  <div id="spoken" hidden><strong></strong><span></span></div>
+  <div id="voices">
+    <div id="prompt" hidden><kbd>E</kbd><span></span></div>
+    <div id="spoken" hidden><strong></strong><span></span></div>
+  </div>
   <div id="hint" class="cloth" hidden></div>
   <div id="toasts"></div>
   <div id="banner" hidden><h1></h1><p></p></div>
@@ -64,10 +66,10 @@
     <canvas id="map-paper"></canvas>
     <aside id="map-legend">
       <h1>The Night Warden's Map</h1>
-      <p>Pick a trouble, or click anywhere to set a pin.</p>
+      <p>Pick one, or click the map to set a pin.</p>
       <ol id="map-troubles"></ol>
       <div id="map-routes"></div>
-      <ul id="map-tally"></ul>
+      <div id="logbook"></div>
       <p class="map-keys"><kbd>1</kbd> quiet way <kbd>2</kbd> quick way <kbd>M</kbd> fold the map</p>
     </aside>
   </div>

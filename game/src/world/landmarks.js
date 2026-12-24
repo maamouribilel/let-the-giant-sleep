@@ -21,8 +21,8 @@ export const PLACES = [
   { id: 'palmstead', name: 'Palmstead', x: 26, z: 410, r: 46, line: 'Eleven houses, in the palm of her hand.' },
   { id: 'dairy', name: 'Elbow Dairy', x: -258, z: 404, r: 34, line: 'Milk, still warm.' },
   { id: 'lips', name: 'Lip Landing', x: -464, z: 40, r: 26, line: 'Mind the breath.' },
-  { id: 'nose', name: 'The Bridge of the Nose', x: -540, z: 4, r: 30, line: 'The highest road in the west.' },
-  { id: 'lashwood', name: 'Lashwood', x: -552, z: 45, r: 24, line: 'Dark pines on a closed lid. Do not run here.' },
+  { id: 'nose', name: 'The Bridge of the Nose', x: -540, z: 4, r: 30, line: 'Half way up her face, and the whole bed below you.' },
+  { id: 'lashwood', name: 'Lashwood', x: -546, z: 45, r: 26, line: 'Her lashes, laid down for the night. Do not run here.' },
   { id: 'earwell', name: 'The Earwell', x: EAR.x, z: EAR.z, r: 36, line: 'She hears everything that falls in.' },
   { id: 'ribbon', name: 'The Ribbon', x: RIBBON.x, z: RIBBON.z, r: 34, line: 'It holds the whole braid.' },
   { id: 'fence', name: 'The Counting Fence', x: -596, z: -236, r: 34, line: 'One. Two. Three.' },
@@ -30,7 +30,7 @@ export const PLACES = [
   { id: 'shirtButtons', name: 'The Three Buttons', x: -236, z: 0, r: 26, line: 'The middle one is loose.' },
   { id: 'mobile', name: 'Under the Mobile', x: -330, z: 0, r: 28, line: 'Five charms and a moon. One lights for every trouble you settle.' },
   { id: 'tarn', name: 'Navel Tarn', x: NAVEL.x, z: NAVEL.z, r: 44, line: 'Rain that fell in the night, and stayed.' },
-  { id: 'kneecap', name: 'The Kneecap', x: KNEECAP.x, z: KNEECAP.z, r: 34, line: 'The top of the world, under a blanket.' },
+  { id: 'kneecap', name: 'The Kneecap', x: KNEECAP.x, z: KNEECAP.z, r: 34, line: 'The best view of her face, from under a blanket.' },
   { id: 'pinwood', name: 'Pinwood', x: 350, z: 265, r: 52, line: 'Somebody was going to finish this hem.' },
   { id: 'toes', name: 'The Cold Toes', x: 572, z: 100, r: 50, line: 'The quilt has slipped.' },
   { id: 'bear', name: 'Old Buttoneye', x: 170, z: -418, r: 70, line: 'He has not blinked in thirty years.' },
@@ -98,6 +98,22 @@ function lampPost(height = 3.4) {
   };
 }
 
+/** A string of little flags sagging between two points. */
+function bunting(from, to, sag = 1.5) {
+  const parts = { solid: [], glow: [] };
+  const at = (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - Math.sin(t * Math.PI) * sag, from[2] + (to[2] - from[2]) * t];
+  const count = Math.round(Math.hypot(to[0] - from[0], to[2] - from[2]) / 1.5);
+  const turn = Math.atan2(to[0] - from[0], to[2] - from[2]) + Math.PI / 2;
+  for (let i = 0; i < count; i += 1) {
+    parts.solid.push(bar(at(i / count), at((i + 1) / count), 0.03, '#efe6d6', 4));
+    if (i === 0) continue;
+    const [x, y, z] = at(i / count);
+    const flag = piece(tube(0.52, 0.52, 0.04, 3), THREADS[(i * 3 + count) % THREADS.length], { at: [0, -0.28, 0], turn: [Math.PI / 2, 0, 0] });
+    parts.solid.push(flag.rotateY(turn).translate(x, y, z));
+  }
+  return parts;
+}
+
 function village(origin) {
   const parts = { solid: [], glow: [] };
   const add = (p, x, z, turn = 0) => {
@@ -117,6 +133,9 @@ function village(origin) {
   add(hall, 16, 1, -0.9);
   addTrunk(origin.x + 16, origin.z + 1, 5);
   for (const [x, z] of [[-10, 4], [3, 12], [12, 9], [14, -7], [-8, -11], [4, -13]]) add(lampPost(), x, z);
+  // Flags from the hall to the rooftops: somebody is always getting married.
+  const roof = (x, z, h) => [x, heightAtRest(origin.x + x, origin.z + z) - heightAtRest(origin.x, origin.z) + h, z];
+  for (const [x, z, h] of [[-22, -8, 7.6], [-14, 17, 8.8], [2, 22, 7], [28, -6, 8.6], [-3, -22, 8.2], [16, 18, 8]]) parts.solid.push(...bunting(roof(16, 1, 8.4), roof(x, z, h)).solid);
   // Washing day.
   const line = { solid: [bar([-7, 0, 0], [-7, 3.4, 0], 0.08, WOOD), bar([7, 0, 0], [7, 3.4, 0], 0.08, WOOD), bar([-7, 3.3, 0], [7, 3.3, 0], 0.025, '#e9e0cf')], glow: [] };
   ['#efe6d6', '#d4504a', '#8fb7d6', '#e3a93c', '#efe6d6'].forEach((c, i) => line.solid.push(piece(box(1.7, 1.4 + (i % 2) * 0.5, 0.05), c, { at: [-4.9 + i * 2.4, 2.5 - (i % 2) * 0.25, 0], shade: 0.15 })));

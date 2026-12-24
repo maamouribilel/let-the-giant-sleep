@@ -8,7 +8,7 @@ import { damp, TAU } from '../util/math.js';
 import { BRASS_GLSL } from './landmarks.js';
 
 /** Where the hoop hangs: over the top of her chest, clear of any leap a bed can make. */
-export const MOBILE = { x: -330, z: 0, y: 236, r: 88 };
+export const MOBILE = { x: -330, z: 0, y: 322, r: 84 };
 
 /** What hangs there for each trouble. */
 export const CHARM_NAMES = { milk: 'bottle', tickle: 'dandelion', foot: 'sock', sheep: 'sheep', ringing: 'bell' };
@@ -94,9 +94,9 @@ const MOON_DROP = 20;
 /** The brass arm: up from the headboard and over, to the point the hoop hangs from. */
 function armParts() {
   const parts = [];
-  const from = [-784, 150, 0];
-  const bendAt = [-800, 420, 0];
-  const tip = [MOBILE.x, 322, 0];
+  const from = [-784, 150, -200];
+  const bendAt = [-790, 560, -190];
+  const tip = [MOBILE.x, MOBILE.y + 86, 0];
   const at = (t) => from.map((v, i) => v * (1 - t) ** 2 + 2 * bendAt[i] * t * (1 - t) + tip[i] * t * t);
   for (let i = 0; i < 26; i += 1) parts.push(bar(at(i / 26), at((i + 1) / 26), 5.4 - (i / 26) * 2.6, '#d8a344', 9));
   parts.push(piece(ball(6, 2), '#d8a344', { at: tip }), piece(cone(5, 12, 12), '#d8a344', { at: [tip[0], tip[1] - 8, 0], turn: [Math.PI, 0, 0] }));

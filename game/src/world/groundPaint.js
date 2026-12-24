@@ -1,7 +1,7 @@
 // What colour the land is. The quilt's patches are dealt once, here, into two tiny textures that the
 // ground shader, the grass and the paper map all read, so the map really is the world seen from above.
 import * as THREE from 'three';
-import { PATCH, HEAD } from '../giant/anatomy.js';
+import { CROWN, PATCH } from '../giant/anatomy.js';
 import { seededRandom } from '../util/math.js';
 import land, { GRID } from './land.js';
 
@@ -120,7 +120,7 @@ vec3 quiltPaint(vec2 p, float w) {
   float stitch = (1.0 - smoothstep(0.28, 0.42 + w * 0.6, abs(e - 2.5))) * step(0.42, fract(run / 2.75)) * clamp(1.6 - w * 1.4, 0.0, 1.0);
   return mix(c, vec3(0.93, 0.86, 0.7), stitch * 0.9);
 }
-struct Ground { vec3 color; float grass; float snow; };
+struct Ground { vec3 color; float grass; float snow; float warm; };
 // The whole land at p, seen at w metres to the pixel. rough is a little noise that frays the borders.
 Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   float fray = (mottle(p * 0.5) - 0.5) * 0.36;
@@ -133,6 +133,7 @@ Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   g.color = meadow * (0.78 + 0.44 * fine);
   g.grass = 1.0;
   g.snow = 0.0;
+  g.warm = 0.0;
 
   float pillow = smoothstep(0.42, 0.58, a.a + fray * 0.5);
   vec3 linen = vec3(0.86, 0.79, 0.68) * (0.9 + 0.16 * fine);
@@ -141,10 +142,13 @@ Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   g.grass = mix(g.grass, 0.35, pillow);
 
   float skin = smoothstep(0.4, 0.6, a.g + fray * 0.35);
-  vec3 bare = mix(vec3(0.60, 0.29, 0.155), vec3(0.74, 0.40, 0.23), m);
+  vec3 bare = mix(vec3(0.74, 0.40, 0.25), vec3(0.86, 0.54, 0.37), m);
   bare *= 0.9 + 0.2 * fine;
   bare = mix(bare, vec3(0.36, 0.15, 0.08), spots(p + 9.0 * vec2(mottle(p * 0.03), mottle(p * 0.03 + 5.0)), 17.0, 1.1, w) * 0.55);
-  bare = mix(bare, vec3(0.62, 0.115, 0.095), b.a * 0.85);
+  // Her closed lids are a shade rosier, so that her eyes can be read from the far end of the bed.
+  float lid = smoothstep(1.0, 0.72, length(vec2(p.x + 566.0, abs(p.y) - 43.0) / vec2(18.0, 25.0)));
+  bare = mix(bare, vec3(0.62, 0.24, 0.19), lid * 0.5);
+  bare = mix(bare, vec3(0.70, 0.115, 0.105), b.a * 0.85);
   float moss = smoothstep(0.62, 0.68, mottle(p * 0.028 + 3.0) + fray * 0.35) * (1.0 - smoothstep(0.3, 0.6, slope)) * (1.0 - b.a);
   bare = mix(bare, vec3(0.20, 0.28, 0.07) * (0.7 + 0.6 * fine), moss * 0.9);
   vec4 c = texture2D(uSharesC, uv);
@@ -152,6 +156,7 @@ Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   // Where grass meets her, it grows thick and dark in the crease.
   g.color = mix(g.color, vec3(0.085, 0.15, 0.045), smoothstep(0.02, 0.45, a.g) * (1.0 - pillow) * 0.8);
   g.color = mix(g.color, bare, skin);
+  g.warm = skin * (0.6 + 0.8 * b.a);
   g.grass = mix(g.grass, 0.18 + moss * 0.7, skin);
 
   float shirt = smoothstep(0.42, 0.58, c.r);
@@ -162,14 +167,16 @@ Ground paintGround(vec2 p, vec2 uv, float w, float slope) {
   g.grass = mix(g.grass, 0.12, shirt);
 
   float hair = smoothstep(0.35, 0.65, a.b + fray);
-  vec2 head = p - vec2(${HEAD.x.toFixed(1)}, ${HEAD.z.toFixed(1)});
-  float strand = sin(atan(head.y, -head.x) * 90.0 + sin(length(head) * 0.05) * 2.0 + fine * 2.0) * 0.5 + 0.5;
-  vec3 lock = mix(vec3(0.24, 0.055, 0.02), vec3(0.72, 0.25, 0.065), strand * 0.75 + m * 0.25);
+  vec2 crown = p - vec2(${CROWN.x.toFixed(1)}, ${CROWN.z.toFixed(1)});
+  float strand = sin(atan(crown.y, -crown.x) * 90.0 + sin(length(crown) * 0.05) * 2.0 + fine * 2.0) * 0.5 + 0.5;
+  vec3 lock = mix(vec3(0.33, 0.060, 0.018), vec3(0.64, 0.175, 0.036), strand * 0.7 + m * 0.3);
   g.color = mix(g.color, lock, hair);
+  g.warm *= 1.0 - hair;
   g.grass = mix(g.grass, 1.0, hair);
 
   float quilt = smoothstep(0.42, 0.58, a.r);
   g.color = mix(g.color, quiltPaint(p, w), quilt);
+  g.warm *= 1.0 - max(quilt, shirt);
   g.grass = mix(g.grass, 0.55, quilt);
 
   float sheet = smoothstep(0.4, 0.6, b.g);

@@ -42,7 +42,7 @@ export function paintPortrait() {
         const h = heightAtRest(x, z);
         const dx = heightAtRest(x + 3, z) - heightAtRest(x - 3, z);
         const dz = heightAtRest(x, z + 3) - heightAtRest(x, z - 3);
-        const light = clamp(0.98 + (dx * 0.55 + dz * 0.5) * 0.085, 0.5, 1.32);
+        const light = clamp(0.98 + (dz * 0.5 - dx * 0.55) * 0.085, 0.5, 1.32);
         const line = Math.abs(h / 14 - Math.round(h / 14)) * 14;
         const steep = Math.hypot(dx, dz) / 6;
         const contour = smoothstep(0.55 * steep + 0.12, 0.1 * steep, line) * smoothstep(0.08, 0.3, steep) * 0.22;
@@ -141,8 +141,24 @@ export function drawMarker(pen, x, z, scale, size, fill, text = '', ink = '#fff8
   }
 }
 
-/** The lettering: names for the parts of her in sweeping capitals, and the places you have found. */
-/** Names on the map. `busy` is spots already taken, as [x, z, radius on paper]: a name that will not fit is left off. */
+/** A little envelope: someone here is waiting for a letter you are carrying. */
+export function drawLetter(pen, x, z, scale, size, fill) {
+  const [u, v] = toMap(x, z).map((n) => n * scale);
+  pen.beginPath();
+  pen.rect(u - size, v - size * 0.7, size * 2, size * 1.4);
+  pen.fillStyle = '#fff8e6';
+  pen.strokeStyle = fill;
+  pen.lineWidth = Math.max(1.5, size * 0.2);
+  pen.fill();
+  pen.stroke();
+  pen.beginPath();
+  pen.moveTo(u - size, v - size * 0.7);
+  pen.lineTo(u, v + size * 0.15);
+  pen.lineTo(u + size, v - size * 0.7);
+  pen.stroke();
+}
+
+/** The lettering: names for the parts of her in sweeping capitals, and the places you have found. `busy` is spots already taken, as [x, z, radius on paper]: a name that will not fit is left off. */
 export function letterMap(pen, scale, found, busy = []) {
   const boxes = busy.map(([x, z, r]) => {
     const [u, v] = toMap(x, z);

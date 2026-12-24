@@ -26,7 +26,7 @@ function sunlightAt(k, x, z, dir) {
   let light = 1;
   let px = x;
   let pz = z;
-  for (let d = STEP; d < REACH && y < 150; d += STEP) {
+  for (let d = STEP; d < REACH && y < summit; d += STEP) {
     px += sx;
     pz += sz;
     y += rise;
@@ -65,10 +65,13 @@ function bakeRows(channel, dir, from, to) {
 }
 
 const state = { hour: 0, nextRow: rows };
+/** The top of the land: a ray of light that has climbed past it is home free. */
+let summit = 0;
 
 /** Work out the light for one hour and the hour after it, before the first frame is shown. */
 export async function bakeFarShadows(hour, onProgress) {
   state.hour = Math.min(hour, HOURS.length - 2);
+  summit = land.heights.reduce((top, h) => Math.max(top, h), 0);
   for (let r = 0; r < rows; r += 20) {
     const end = Math.min(rows, r + 20);
     bakeRows(0, HOURS[state.hour].light, r, end);

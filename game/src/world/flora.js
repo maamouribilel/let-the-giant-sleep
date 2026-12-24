@@ -2,7 +2,7 @@
 // in her hair, dark pines along her lashes, and freckle-stones on bare skin. Each kind is one mesh
 // drawn many times, sorted into plots so that only the plots in view are drawn.
 import * as THREE from 'three';
-import { BRAID, HEAD, NAVEL, PATCH, lashAmount } from '../giant/anatomy.js';
+import { BRAID, CROWN, NAVEL, PATCH, lashAmount } from '../giant/anatomy.js';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { ball, bend, cone, facet, piece, stitch, tube } from '../render/shapes.js';
 import { seededRandom, valueNoise } from '../util/math.js';
@@ -46,13 +46,24 @@ function hairReed() {
   return stitch([lock(6.2, 0.85, 1.9, 0), lock(4.8, 0.7, 2.3, 2.1), lock(4.2, 0.65, 2.1, 4.2), lock(5.3, 0.6, 1.5, 5.4)]);
 }
 
+/** One lash of a closed eye: out from the lid, down over the cheek, and up again at the tip. */
 function lashPine() {
-  const spike = bend(new THREE.CylinderGeometry(0.12, 1.05, 24, 8, 8).translate(0, 12, 0), (v) => { v.x += (v.y / 24) ** 1.7 * 13; });
+  const spike = bend(new THREE.CylinderGeometry(0.14, 1.25, 27, 8, 10).translate(0, 13.5, 0), (v) => {
+    const t = v.y / 27;
+    const across = -v.x;
+    v.x = t * 23 + across * 0.45;
+    v.y = 5.5 * Math.sin(Math.min(1, t * 1.5) * Math.PI) * (1 - t) - 12.5 * t ** 1.15 + 5 * t ** 4 + across * 0.9 + 1.2;
+  });
   return stitch([piece(spike, '#22120f', { shade: 0.2 })]);
 }
 
-function browBush() {
-  return stitch([0, 1, 2].map((i) => piece(lumpy(1.6 - i * 0.25, 1, 0.6, i * 3), ['#8a3a16', '#a5481c', '#6f2c10'][i], { at: [Math.cos(i * 2.1) * 0.9, 1.2 + i * 0.35, Math.sin(i * 2.1) * 0.9], shade: 0.5 })));
+/** Three locks of eyebrow, combed flat the way they lie. */
+function browLock() {
+  const lock = (length, r, aside, lean, color) => piece(bend(new THREE.ConeGeometry(r, length, 6, 6).translate(0, length / 2, 0), (v) => {
+    const t = v.y / length;
+    v.set(t * length, 0.5 - v.x * 0.8 + 1.7 * Math.sin(Math.min(1, t * 1.1) * Math.PI) * (1 - t * 0.45), aside + v.z + lean * t * t);
+  }), color, { shade: 0.35 });
+  return stitch([lock(12, 1.35, 0, 0.9, '#8a3a16'), lock(9.5, 1.1, 1.5, 1.6, '#a5481c'), lock(10.5, 1.15, -1.4, -0.7, '#6f2c10')]);
 }
 
 function freckleStone() {
@@ -70,7 +81,7 @@ const KINDS = {
   pin: { build: pin, sway: 0.03, backlit: 0, reach: 1700, shadow: true },
   reed: { build: hairReed, sway: 0.4, backlit: 0.7, reach: 900, shadow: true },
   lash: { build: lashPine, sway: 0.09, backlit: 0, reach: 1800, shadow: true },
-  brow: { build: browBush, sway: 0.4, backlit: 0.3, reach: 1100, shadow: true },
+  brow: { build: browLock, sway: 0.06, backlit: 0.3, reach: 1800, shadow: true },
   stone: { build: freckleStone, sway: 0, backlit: 0, reach: 500, shadow: true },
   tuft: { build: tuft, sway: 0.9, backlit: 0.5, reach: 260, shadow: false },
 };
@@ -98,8 +109,9 @@ export function createFlora(scene, clearings) {
   for (const road of ROADS) for (const [x, z] of road.curve) for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) roadCells.add(`${Math.round(x / 5) + dx},${Math.round(z / 5) + dz}`);
   const isClear = (x, z, r = 0) => !roadCells.has(`${Math.round(x / 5)},${Math.round(z / 5)}`) && !clearings.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r);
 
-  const plant = (kind, x, z, size, { turn = random() * Math.PI * 2, color = null, sink = 0.15, trunk = 0 } = {}) => {
-    planted[kind].push({ x, z, y: heightAtRest(x, z) - sink, size, turn, color });
+  /** `turn` is which way it faces, `tilt` how far it leans up the hill that way. */
+  const plant = (kind, x, z, size, { turn = random() * Math.PI * 2, tilt = 0, color = null, sink = 0.15, trunk = 0 } = {}) => {
+    planted[kind].push({ x, z, y: heightAtRest(x, z) - sink, size, turn, tilt, color });
     if (trunk > 0) addTrunk(x, z, trunk * size);
   };
   const steep = (x, z) => Math.hypot(...slopeAt(x, z));
@@ -115,8 +127,8 @@ export function createFlora(scene, clearings) {
     if (kind === MEADOW && slope < 0.55) {
       if (grove > 0.56 && random() < 0.34) plant(random() < 0.62 ? 'cotton' : 'broad', x, z, 0.8 + random() * 0.75, { trunk: 0.55 });
       else if (random() < 0.3) plant('tuft', x, z, 0.8 + random() * 0.9);
-    } else if (kind === HAIR && Math.hypot(x - HEAD.x, z - HEAD.z) > 100 && random() < 0.62) {
-      const flow = Math.atan2(-(z - HEAD.z), x - HEAD.x);
+    } else if (kind === HAIR && heightAtRest(x, z) < 130 && random() < 0.62) {
+      const flow = Math.atan2(-(z - CROWN.z), x - CROWN.x);
       plant('reed', x, z, 0.7 + random() * 0.75, { turn: flow });
     } else if (kind === SKIN && slope < 0.7) {
       if (random() < 0.055) plant('stone', x, z, 0.5 + random() * 1.1, { trunk: 0.9, sink: 0.3 });
@@ -142,7 +154,7 @@ export function createFlora(scene, clearings) {
     }
   }
 
-  // Lashes fan out from the closed lids; brows bristle above them.
+  // Lashes fan out from the closed lids. The brows are combed outward: up from the bridge of her nose, and down past the corner of the eye.
   for (const side of [1, -1]) {
     for (let i = 0; i <= 15; i += 1) {
       const across = (i / 15) * 2 - 1;
@@ -150,11 +162,13 @@ export function createFlora(scene, clearings) {
       const x = -548 - 11 * across * across;
       if (lashAmount(x, z) >= 0) plant('lash', x, z, 0.72 + 0.4 * (1 - across * across), { turn: side * across * -0.75, sink: 1.4, trunk: 1 });
     }
-    for (let i = 0; i < 70; i += 1) {
+    for (let i = 0; i < 74; i += 1) {
       const t = random();
-      const z = side * (18 + t * 52);
-      const x = -599 - 8 * Math.sin(t * Math.PI) + (random() - 0.5) * 9 * (1 - t * 0.5);
-      plant('brow', x, z, 0.9 + random() * 0.9, { sink: 0.4 });
+      const z = side * (16 + t * 47);
+      const x = -598 - 8 * Math.sin(t * Math.PI) + (random() - 0.5) * 10 * (1 - t * 0.65);
+      const along = Math.atan2(side, -0.85 + t * 1.25);
+      const [dx, dz] = [Math.cos(along) * 9, Math.sin(along) * 9];
+      plant('brow', x, z, 0.8 + random() * 0.45, { turn: -along, tilt: Math.atan2(heightAtRest(x + dx, z + dz) - heightAtRest(x, z), 9), sink: 0.5 });
     }
   }
 
@@ -169,7 +183,7 @@ export function createFlora(scene, clearings) {
 
   const plots = [];
   const matrix = new THREE.Matrix4();
-  const turnAxis = new THREE.Vector3(0, 1, 0);
+  const pose = new THREE.Euler(0, 0, 0, 'YXZ');
   const tint = new THREE.Color();
   for (const [name, spec] of Object.entries(KINDS)) {
     const geometry = spec.build();
@@ -186,7 +200,7 @@ export function createFlora(scene, clearings) {
     for (const plants of beds.values()) {
       const mesh = new THREE.InstancedMesh(geometry, material, plants.length);
       plants.forEach((p, i) => {
-        matrix.compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromAxisAngle(turnAxis, p.turn), new THREE.Vector3(p.size, p.size * (0.92 + 0.16 * valueNoise(p.x, p.z)), p.size));
+        matrix.compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(pose.set(0, p.turn, p.tilt)), new THREE.Vector3(p.size, p.size * (0.92 + 0.16 * valueNoise(p.x, p.z)), p.size));
         mesh.setMatrixAt(i, matrix);
         const v = 0.86 + 0.28 * valueNoise(p.x * 0.6, p.z * 0.6);
         mesh.setColorAt(i, tint.set(p.color ?? '#ffffff').multiplyScalar(p.color ? 1 : v));

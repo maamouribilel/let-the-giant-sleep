@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import breath, { windAt } from '../giant/breath.js';
 import { clamp, damp, formatClock, lerp } from '../util/math.js';
-import { heightAt, surfaceAt } from '../world/land.js';
+import { heightAt, surfaceAt, underHerFace } from '../world/land.js';
 import { PLACES } from '../world/landmarks.js';
 import { icon } from './icons.js';
-import { drawArrow, drawMarker, drawRoutes, HERSELF, PORTRAIT, toMap } from './paperMap.js';
+import { drawArrow, drawLetter, drawMarker, drawRoutes, HERSELF, PORTRAIT, toMap } from './paperMap.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,6 +49,7 @@ export function createHud(portrait) {
   let sinceLabels = 1;
   let eye = 0;
   let shownTask = '';
+  let shownFinds = '';
   const queue = [];
   const wind = { x: 0, z: 0 };
   const spot = new THREE.Vector3();
@@ -101,10 +102,10 @@ export function createHud(portrait) {
     place(place, count, total) {
       hud.banner(place.name, `${place.line}  Places ${count} of ${total}`, 'place');
     },
-    ending(night, buttons, places) {
+    ending(night, { buttons, places, letters }) {
       $('ending').hidden = false;
       $('ending-line').textContent = night.wakings === 0 ? 'She slept right through, and never knew you were there.' : `She turned over ${night.wakings === 1 ? 'once' : `${night.wakings} times`}, and slept again.`;
-      const rows = [['The night took', formatClock(night.seconds)], ['Distance covered', `${(night.metres / 1000).toFixed(1)} km`], ['Troubles settled', '5 of 5'], ['Lost buttons', `${night.buttons.size} of ${buttons}`], ['Places found', `${night.found.size} of ${places}`]];
+      const rows = [['The night took', formatClock(night.seconds)], ['Distance covered', `${(night.metres / 1000).toFixed(1)} km`], ['Troubles settled', '5 of 5'], ['Lost buttons', `${night.buttons.size} of ${buttons}`], ['Letters delivered', letters.join(' of ')], ['Places found', `${night.found.size} of ${places}`]];
       $('ending-tally').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
       hud.away(true);
       document.exitPointerLock?.();
@@ -114,17 +115,18 @@ export function createHud(portrait) {
   function showTask(game) {
     const trouble = game.tracked();
     const task = trouble.task();
-    const goal = game.pin ?? task.goal;
+    const { pin } = game;
+    const goal = pin ?? task.goal;
     const settled = game.night.settled;
-    const key = `${trouble.id}|${settled.size}|${game.pin ? 'pin' : ''}`;
+    const key = `${trouble.id}|${settled.size}|${pin ? pin.letter ?? 'pin' : ''}`;
     if (key !== shownTask) {
       shownTask = key;
-      $('task-icon').innerHTML = icon(game.pin ? 'pin' : trouble.icon);
-      set('task-title', game.pin ? 'Your pin' : trouble.title);
+      $('task-icon').innerHTML = icon(pin ? pin.icon ?? 'pin' : trouble.icon);
+      set('task-title', pin ? pin.title ?? 'Your pin' : trouble.title);
       $('five-troubles').innerHTML = game.troubles.five.map((t) => `<li class="${settled.has(t.id) ? 'settled' : t === trouble ? 'now' : ''}" title="${t.title}"></li>`).join('');
     }
-    const tally = task.count && !game.pin ? `  (${task.count.have} of ${task.count.of})` : '';
-    set('task-step', (game.pin ? `${Math.round(game.nav.left)} metres to go` : task.step) + tally);
+    const tally = task.count && !pin ? `  (${task.count.have} of ${task.count.of})` : '';
+    set('task-step', (pin ? pin.step ?? `${Math.round(game.nav.left)} metres to go` : task.step) + tally);
     $('task-gauge').hidden = !task.gauge;
     if (task.gauge) {
       set('gauge-label', task.gauge.label);
@@ -152,6 +154,7 @@ export function createHud(portrait) {
     for (const t of game.troubles.five) if (!game.night.settled.has(t.id)) drawMarker(pen, t.home.x, t.home.z, scale, t === game.tracked() ? 11 : 8, t === game.tracked() ? '#c23a3a' : '#8d5560');
     for (const item of game.buttons.items) if (game.buttons.known(item)) drawMarker(pen, item.x, item.z, scale, 4, '#f2c14e');
     for (const s of game.troubles.byId.sheep.flock) if (game.troubles.byId.sheep.known(s)) drawMarker(pen, s.x, s.z, scale, 6, '#fffaf0');
+    for (const letter of game.post.carried()) drawLetter(pen, letter.reader.x, letter.reader.z, scale, 9, '#c23a3a');
     if (game.mode === 'foot') drawMarker(pen, game.bed.x, game.bed.z, scale, 7, '#1f8f84');
     const { goal } = game.nav;
     if (goal) {
@@ -166,7 +169,12 @@ export function createHud(portrait) {
     let here = null;
     for (const place of PLACES) if (Math.hypot(place.x - game.at.x, place.z - game.at.z) < place.r + 12 && game.night.found.has(place.id)) here = place.name;
     set('place-now', here ?? surfaceAt(game.at.x, game.at.z).label);
-    set('finds', `Buttons ${game.night.buttons.size}/${game.buttons.items.length}`);
+    const finds = [['button', game.night.buttons.size, game.buttons.items.length], ['letter', game.post.delivered().length, game.post.letters.length], ['flag', game.night.found.size, PLACES.length]];
+    const tally = finds.map(([sign, have, of]) => `<span>${icon(sign)}${have}/${of}</span>`).join('');
+    if (tally !== shownFinds) {
+      shownFinds = tally;
+      $('finds').innerHTML = tally;
+    }
   }
 
   function showBreath(game) {
@@ -209,10 +217,10 @@ export function createHud(portrait) {
 
   function pickNames(game) {
     const { eye: camera } = game.chase;
-    const goal = game.nav.goal ? { id: 'goal', name: game.nav.goal.name, x: game.nav.goal.x, z: game.nav.goal.z, goal: true } : null;
+    const goal = game.nav.goal ? { id: 'goal', name: game.nav.goal.name, x: game.nav.goal.x, z: game.nav.goal.z, goal: true, far: Math.hypot(game.nav.goal.x - game.at.x, game.nav.goal.z - game.at.z) } : null;
     const near = PLACES.filter((p) => game.night.found.has(p.id) && !(goal && Math.hypot(p.x - goal.x, p.z - goal.z) < 34)).map((p) => ({ ...p, far: Math.hypot(p.x - game.at.x, p.z - game.at.z) }))
       .filter((p) => p.far > 50 && p.far < 900).sort((a, b) => a.far - b.far);
-    const chosen = goal && Math.hypot(goal.x - game.at.x, goal.z - game.at.z) > 14 ? [goal] : [];
+    const chosen = goal && goal.far > 14 ? [goal] : [];
     for (const p of near) {
       if (chosen.length >= names.length) break;
       spot.set(p.x, heightAt(p.x, p.z) + (p.id.includes('East') || p.id.includes('West') ? 128 : 16), p.z);
@@ -223,6 +231,7 @@ export function createHud(portrait) {
 
   function placeNames(game) {
     const { eye: camera } = game.chase;
+    const [midX, midY] = [window.innerWidth / 2, window.innerHeight / 2];
     const taken = [];
     for (const n of names) {
       const { place, el } = n;
@@ -230,15 +239,17 @@ export function createHud(portrait) {
         el.style.display = 'none';
         continue;
       }
-      const tall = place.id.includes('East') || place.id.includes('West') ? 128 : place.goal ? 7 : 16;
+      // Where her face is just behind it, a name hangs below and beside its place instead of standing over it.
+      const hangs = place.goal && underHerFace(place.x, place.z) && place.far > 90;
+      const tall = place.id.includes('East') || place.id.includes('West') ? 128 : hangs ? 0 : place.goal ? 7 : 16;
       spot.set(place.x, heightAt(place.x, place.z) + tall, place.z).project(camera);
       const x = (spot.x * 0.5 + 0.5) * window.innerWidth;
       const y = (0.5 - spot.y * 0.5) * window.innerHeight;
       const inCorner = (x < 500 && y < 270) || (x > window.innerWidth - 460 && y < 330) || (x < 520 && y > window.innerHeight - 170) || (x > window.innerWidth - 330 && y > window.innerHeight - 190);
-      const clash = taken.some(([a, b]) => Math.abs(a - x) < 170 && Math.abs(b - y) < 44);
-      const underBanner = bannerFor > 0 && y < window.innerHeight * 0.4;
+      const clash = taken.some(([a, b]) => Math.abs(a - x) < 170 && Math.abs(b - y) < 44) || (!place.goal && Math.abs(x - midX) < 130 && Math.abs(y - midY) < 120);
+      const underWords = (bannerFor > 0 && y < window.innerHeight * 0.4) || ($('toasts').childElementCount > 0 && Math.abs(x - midX) < 340 && y > 150 && y < 280);
       const cutOff = x < 100 || x > window.innerWidth - 100;
-      if (spot.z > 1 || cutOff || Math.abs(spot.y) > 0.95 || inCorner || clash || underBanner) {
+      if (spot.z > 1 || cutOff || Math.abs(spot.y) > 0.95 || inCorner || clash || underWords) {
         el.style.display = 'none';
         continue;
       }
@@ -255,7 +266,7 @@ export function createHud(portrait) {
           el.append(small);
         }
       }
-      el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.style.transform = `translate(${hangs ? '8%, 0' : '-50%, -100%'}) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
   }
 
