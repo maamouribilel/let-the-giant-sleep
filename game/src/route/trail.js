@@ -13,7 +13,7 @@ export const QUICK_COLOR = '#ffb13d';
 
 export function createTrail(scene) {
   const tint = { value: new THREE.Color(QUIET_COLOR) };
-  const lights = new THREE.InstancedMesh(ball(0.27, 1), cloth({ color: '#ffffff' }, {
+  const lights = new THREE.InstancedMesh(ball(0.36, 1), cloth({ color: '#ffffff' }, {
     still: true,
     uniforms: { uTint: tint },
     header: 'uniform vec3 uTint;',

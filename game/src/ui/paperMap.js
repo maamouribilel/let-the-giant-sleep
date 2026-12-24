@@ -142,7 +142,13 @@ export function drawMarker(pen, x, z, scale, size, fill, text = '', ink = '#fff8
 }
 
 /** The lettering: names for the parts of her in sweeping capitals, and the places you have found. */
-export function letterMap(pen, scale, found) {
+/** Names on the map. `busy` is spots already taken, as [x, z, radius on paper]: a name that will not fit is left off. */
+export function letterMap(pen, scale, found, busy = []) {
+  const boxes = busy.map(([x, z, r]) => {
+    const [u, v] = toMap(x, z);
+    return [(u - r) * scale, (v - r) * scale, (u + r) * scale, (v + r) * scale];
+  });
+  const free = (a) => boxes.every((b) => a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
   const regions = [['THE HAIR', -716, 26, -Math.PI / 2, 23], ['THE GREAT QUILT', 260, 44, 0, 34], ['NIGHTSHIRT', -262, -70, 0, 21], ['LEFT KNEE', 330, -40, 0, 0], ['SOUTH MEADOW', 330, 412, 0, 21], ['NORTH MEADOW', -80, -424, 0, 21], ['THE FOOT', 664, 116, Math.PI / 2, 20]];
@@ -174,12 +180,16 @@ export function letterMap(pen, scale, found) {
     pen.font = `700 ${size}px "Iowan Old Style", Palatino, Georgia, serif`;
     const label = place.name;
     const below = place.z < -400 || place.id === 'kneecap' ? 1 : -1;
-    const drop = v * scale + (place.z > 400 ? -1 : below) * 15 * scale;
     pen.lineWidth = 4.5 * scale;
     pen.lineJoin = 'round';
     pen.strokeStyle = 'rgba(250, 240, 216, 0.9)';
     const half = pen.measureText(label).width / 2;
     const at = clamp(u * scale, half + 8, PORTRAIT.width * scale - half - 8);
+    const side = place.z > 400 ? -1 : below;
+    const around = (drop) => [at - half, drop - size * 0.45, at + half, drop + size * 0.45];
+    const drop = [side * 15, side * -15, side * 34, side * -34].map((d) => (v + d) * scale).find((d) => free(around(d)));
+    if (drop === undefined) continue;
+    boxes.push(around(drop));
     pen.strokeText(label, at, drop);
     pen.fillStyle = INK;
     pen.fillText(label, at, drop);

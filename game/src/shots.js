@@ -28,6 +28,7 @@ function ride(game, { x, z, heading, speed, up = 0 }) {
   bed.vx = Math.sin(heading) * speed;
   bed.vz = Math.cos(heading) * speed;
   game.mode = 'bed';
+  game.nav.plan(x, z);
 }
 
 export const SCENES = {
@@ -55,19 +56,16 @@ export const SCENES = {
       map.toggle(true);
     },
   },
-  // Sail full on a breath out, hauling the quilt back over her frozen toes.
-  toes: {
-    night: night('foot', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'kneecap', 'tarn', 'pinwood', 'toes'], 8),
+  // Dusk, and home through the village in the palm of her hand, with four of the five sheep aboard.
+  village: {
+    night: night('sheep', ['milk', 'tickle', 'foot'], ['palmstead', 'dairy', 'lips', 'nose', 'kneecap', 'tarn', 'pinwood', 'toes'], 12, { lamps: { southEast: true } }),
     pose({ game, chase }) {
-      const foot = game.troubles.byId.foot;
-      foot.load({ pulled: 0.36 });
+      game.troubles.byId.sheep.load({ states: ['aboard', 'aboard', 'aboard', 'aboard', 'lost'] });
       setBreath(0.1);
-      ride(game, { x: 577, z: 164, heading: EAST, speed: 7 });
-      [...foot.offers()][0].act();
-      press('Space');
-      chase.zoom = 1.35;
-      chase.cut(EAST + 0.75, 0.24);
-      return 50;
+      ride(game, { x: 41, z: 338, heading: -0.05, speed: 11 });
+      press('KeyW');
+      chase.cut(-0.05, 0.2);
+      return 40;
     },
   },
   // The long sigh is over, she is fast asleep, and the bed can go where it likes.

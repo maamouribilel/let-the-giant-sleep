@@ -85,12 +85,12 @@ function skyDome(evening) {
         c = mix(c, lit, veil * (0.72 - 0.4 * uNight));
         // northern lights, for the last hours
         if (uAurora > 0.01) {
-          float a = atan(d.z, d.x);
-          float fold = fbm(vec2(a * 2.2 + uTime * 0.02, uTime * 0.03)) * 0.42;
+          vec2 way = d.xz / max(length(d.xz), 0.001); // a point on the horizon, not an angle: an angle has a seam
+          float fold = fbm(way * 2.4 + vec2(uTime * 0.02, uTime * 0.03)) * 0.42;
           float curtain = smoothstep(0.0, 0.1, up - 0.1 - fold * 0.7) * smoothstep(0.62, 0.0, up - 0.1 - fold * 0.7);
-          float rays = 0.45 + 0.55 * vnoise(vec2(a * 42.0 + fold * 18.0, uTime * 0.25));
+          float rays = 0.45 + 0.55 * vnoise(way * 34.0 + fold * 12.0 + uTime * 0.2);
           vec3 hue = mix(vec3(0.12, 0.95, 0.62), vec3(0.55, 0.28, 0.95), smoothstep(0.05, 0.5, up - fold * 0.6));
-          c += hue * curtain * rays * uAurora * 0.5 * smoothstep(0.2, 0.75, vnoise(vec2(a * 1.7 + 4.0, uTime * 0.04)) + 0.22);
+          c += hue * curtain * rays * uAurora * 0.5 * smoothstep(0.2, 0.75, vnoise(way * 1.8 + vec2(4.0, uTime * 0.04)) + 0.22);
         }
         gl_FragColor = vec4(c, 1.0);
       }`,

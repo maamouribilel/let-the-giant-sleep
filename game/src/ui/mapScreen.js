@@ -27,7 +27,8 @@ export function createMapScreen(portrait, game) {
     pen.drawImage(portrait, 0, 0, canvas.width, canvas.height);
     furnishMap(pen, scale);
     drawRoutes(pen, game.nav, scale, 6 * scale);
-    letterMap(pen, scale, game.night.found);
+    const marked = game.troubles.five.filter((t) => !game.night.settled.has(t.id)).map((t) => [t.home.x, t.home.z + (t.id === 'tickle' ? -14 : 0), 18]);
+    letterMap(pen, scale, game.night.found, [...marked, [game.at.x, game.at.z, 20]]);
     const s = scale;
     for (const post of game.posts.posts) drawMarker(pen, post.x, post.z, s, 8 * s, game.night.lamps[post.id] ? '#ffd27a' : '#6d5a66');
     for (const item of game.buttons.items) if (game.buttons.known(item)) drawMarker(pen, item.x, item.z, s, 6 * s, '#f2c14e');
@@ -60,7 +61,11 @@ export function createMapScreen(portrait, game) {
       return li;
     }));
     const { nav } = game;
-    const row = (route, color, name) => (route ? `<div class="${route === nav.chosen() ? 'chosen' : ''}" style="--way:${color}"><span>${name}</span><span>${Math.round(route.length)} m</span><small>${route.loud > 24 ? `${route.loud} m of it on bare skin: she will feel that` : 'soft all the way: she will not feel a thing'}</small></div>` : '');
+    const feel = (route) => {
+      if (route.loud <= 24) return 'soft all the way: she will not feel a thing';
+      return route.loud < route.length * 0.14 ? `soft but for ${route.loud} m: go gently there` : `${route.loud} m of it on bare skin: she will feel that`;
+    };
+    const row = (route, color, name) => (route ? `<div class="${route === nav.chosen() ? 'chosen' : ''}" style="--way:${color}"><span>${name}</span><span>${Math.round(route.length)} m</span><small>${feel(route)}</small></div>` : '');
     $('map-routes').innerHTML = nav.goal ? row(nav.quiet, QUIET_COLOR, 'Quiet way') + row(nav.quick, QUICK_COLOR, 'Quick way') : '';
     const lit = Object.values(game.night.lamps).filter(Boolean).length;
     $('map-tally').innerHTML = [['Lost buttons', `${game.night.buttons.size} of ${game.buttons.items.length}`], ['Places found', `${game.night.found.size} of ${PLACES.length}`], ['Bedpost lamps lit', `${lit} of 4`]].map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('');
