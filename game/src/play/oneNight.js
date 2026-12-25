@@ -259,16 +259,16 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     }
   };
 
-  /** The hall clock. It costs her a moon, unless something has been settled since it last struck. */
+  /** The hall clock. It costs her a moon, unless something has been settled since it last struck, or it wears a nightcap. */
   function strike() {
-    const slept = night.settledAt !== null && hourOf(night.settledAt) === struck;
+    const slept = night.capped || (night.settledAt !== null && hourOf(night.settledAt) === struck);
     struck = hourOf(night.seconds);
     sound.play('strike', { times: ((struck + 11) % 12) + 1 });
     if (night.done) return;
     const title = `The clock strikes ${hourName(struck)}`;
     if (slept) {
       writeDown(night, `Slept through ${hourName(struck)}`);
-      hud.banner(title, 'She sleeps right through it: you settled a trouble in time.', 'strike');
+      hud.banner(title, night.capped ? 'She sleeps right through it: nobody can hear a clock in a nightcap.' : 'She sleeps right through it: you settled a trouble in time.', 'strike');
     } else {
       stir.jolt(18);
       const cost = Math.min(1, night.moons - 1);

@@ -27,9 +27,10 @@ export function createBedpostLamps(game) {
         if (!aloft) yield { x: post.ropeX, z: post.ropeZ, r: 4.5, from: 'foot', label: 'Ride the pulley up to the lamp', act: () => start(post, true) };
         else if (!game.night.lamps[post.id]) {
           yield { x: post.x, z: post.z, r: 14, from: 'foot', label: 'Light the lamp', act: () => {
+            const known = () => game.buttons.items.filter((item) => game.buttons.known(item)).length;
+            const before = known();
             game.night.lamps[post.id] = true;
-            const before = game.buttons.items.filter((item) => game.buttons.known(item)).length;
-            const shown = game.buttons.items.filter((item) => game.buttons.known(item)).length - before;
+            const shown = known() - before;
             writeDown(game.night, `${post.name} lit`, 0, shown ? `${shown} buttons shown` : '');
             const lit = Object.values(game.night.lamps).filter(Boolean).length;
             game.sound.play('lamp');

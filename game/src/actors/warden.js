@@ -16,7 +16,7 @@ const TIPTOE = 2.7;
 const JUMP = 8.2;
 const GRAVITY = 21;
 /** Under the seed: how fast Pim comes down, how much her breath holds up, and how far it carries. */
-const SINK = 3.6;
+const SINK = 6.2;
 const GUST = 1.4;
 const DRIFT = 3;
 const LINKS = 11;
@@ -252,10 +252,11 @@ export function createWarden(scene) {
       pim.airTime += dt;
       pim.vy -= GRAVITY * dt;
       // The seed held up: down you come, slowly, wherever you point, and her breath bears you along.
-      pim.gliding = glide && pim.airTime > 0.45 && pim.vy < -3;
+      // It opens once the fall is quick enough, and stays open for as long as it is held.
+      pim.gliding = glide && pim.airTime > 0.45 && (pim.gliding || pim.vy < -3);
       if (pim.gliding) {
         windAt(pim.x, pim.z, wind);
-        pim.vy = damp(pim.vy, -SINK * pim.seedLift + Math.min(1.6 * pim.seedLift, Math.hypot(wind.x, wind.z) * GUST), 8, dt);
+        pim.vy = damp(pim.vy + GRAVITY * dt, -SINK * pim.seedLift + Math.min(1.6 * pim.seedLift, Math.hypot(wind.x, wind.z) * GUST), 8, dt);
         pim.vx = damp(pim.vx, move.x * 14 + wind.x * DRIFT, 1.6, dt);
         pim.vz = damp(pim.vz, move.z * 14 + wind.z * DRIFT, 1.6, dt);
       }
