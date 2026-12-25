@@ -6,6 +6,7 @@ import { cloth, shadowCloth } from '../render/dress.js';
 import { ball, bar, bend, box, cone, lathe, piece, ring, stitch, tube } from '../render/shapes.js';
 import land, { heightAt, heightAtRest } from './land.js';
 import { createBedsideThings, THINGS, UNDER_THINGS } from './bedsideThings.js';
+import { createDroppedThings, DROPPED } from './droppedThings.js';
 import { addTrunk } from './flora.js';
 
 export const POST_HEIGHT = 118;
@@ -35,7 +36,17 @@ export const PLACES = [
   { id: 'pinwood', name: 'Pinwood', x: 350, z: 265, r: 52, line: 'Somebody was going to finish this hem.' },
   { id: 'toes', name: 'The Cold Toes', x: 572, z: 100, r: 50, line: 'The quilt has slipped.' },
   { id: 'bear', name: 'Old Buttoneye', x: 170, z: -418, r: 70, line: 'He has not blinked in thirty years.' },
+  { id: 'chin', name: 'Chin Point', x: -438, z: 0, r: 20, line: 'Everything she mumbles rolls out over this.' },
+  { id: 'otherEar', name: 'The Other Ear', x: EAR.x, z: -EAR.z, r: 36, line: 'This is the one for secrets.' },
+  { id: 'dimple', name: 'The Dimple', x: -516, z: -64, r: 18, line: 'It comes and goes. Tonight it is here.' },
+  { id: 'shoulder', name: 'Shoulder Downs', x: -325, z: 160, r: 36, line: 'The first part of her to get cold.' },
+  { id: 'thumb', name: 'Thumb Rock', x: 66, z: 326, r: 20, line: 'Everybody in Palmstead has fallen off it once.' },
+  { id: 'plaits', name: 'The First Plaits', x: -640, z: 250, r: 38, line: 'Over, under, over, and mind your feet.' },
+  { id: 'drifts', name: 'Pillow Drifts', x: -690, z: -226, r: 38, line: 'Feathers, up to the knee.' },
+  { id: 'shin', name: 'The Long Shin', x: 446, z: 88, r: 32, line: 'Downhill all the way to the toes.' },
+  { id: 'fold', name: 'The Great Fold', x: 706, z: -292, r: 40, line: 'The mattress gave up here, years ago.' },
   ...THINGS,
+  ...DROPPED,
   ...BEDPOSTS.map((p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, r: 40, line: 'There is a lamp at the top.' })),
 ];
 export const placeById = (id) => PLACES.find((p) => p.id === id);
@@ -44,7 +55,7 @@ export const placeById = (id) => PLACES.find((p) => p.id === id);
 export const CLEARINGS = [
   { x: 26, z: 410, r: 42 }, { x: -258, z: 404, r: 20 }, { x: -478, z: 20, r: 16 }, { x: EAR.x, z: EAR.z, r: 40 },
   { x: -596, z: -236, r: 26 }, { x: -226, z: 52, r: 16 }, { x: KNEECAP.x, z: KNEECAP.z, r: 14 }, { x: RIBBON.x, z: RIBBON.z, r: 30 }, { x: 176, z: -88, r: 8 },
-  { x: -278, z: 0, r: 12 }, { x: -236, z: 0, r: 12 }, { x: -194, z: 0, r: 12 }, ...BEDPOSTS.map((p) => ({ x: p.x, z: p.z, r: 20 })), ...UNDER_THINGS,
+  { x: -278, z: 0, r: 12 }, { x: -236, z: 0, r: 12 }, { x: -194, z: 0, r: 12 }, ...BEDPOSTS.map((p) => ({ x: p.x, z: p.z, r: 20 })), ...UNDER_THINGS, ...DROPPED.map(({ x, z, clear }) => ({ x, z, r: clear })),
 ];
 
 /** Flat places above the ground an actor can stand on: { x, z, r, y } with y above the ground there. */
@@ -294,6 +305,7 @@ export function createLandmarks(scene) {
   place(bedEnd(-784, 14, 205, 104), 0, 0, { y: 0, metal: true, casts: false });
   place(bedEnd(784, 14, 112, 74), 0, 0, { y: 0, metal: true, casts: false });
 
+  createDroppedThings(place);
   const clock = createBedsideThings(scene, place);
 
   // Old Buttoneye's eyes and nose, sewn on.

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { cloth } from '../render/dress.js';
 import { minutesOf } from '../giant/clockStrikes.js';
-import { ball, bar, box, cone, piece, ring, tube } from '../render/shapes.js';
+import { ball, bar, bend, box, cone, piece, ring, stitch, tube } from '../render/shapes.js';
 import { TAU } from '../util/math.js';
 import { addTrunk } from './flora.js';
 import { heightAtRest } from './land.js';
@@ -177,8 +177,16 @@ function hallClock(scene, place) {
   bob.position.y = -104;
   bob.add(weight);
   front.add(bob);
+  // What sixty buttons buy it: a nightcap, pulled down over the bells.
+  const cap = new THREE.Mesh(stitch([
+    piece(ring(86, 13, 10, 44), CREAM, { at: [0, 92, 0], turn: [Math.PI / 2, 0, 0], size: [1, 0.56, 1] }),
+    piece(bend(cone(82, 176, 30).translate(0, 88, 0), (v) => { const t = v.y / 176; v.x += t * t * 96; v.y -= t * t * 34; v.z *= 0.58; }), '#5a4fa0', { at: [0, 92, 0], shade: 0.25 }),
+    piece(ball(17, 2), CREAM, { at: [98, 232, 0] }),
+  ]), cloth({ vertexColors: true }));
+  front.add(cap);
   let swing = 0;
   return (dt, night) => {
+    cap.visible = night.capped;
     const m = minutesOf(night.seconds);
     hours.rotation.z = (-m / 720) * TAU;
     minutes.rotation.z = (-m / 60) * TAU;

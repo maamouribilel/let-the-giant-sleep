@@ -1,6 +1,7 @@
 // The four pictures the game is shown by, each a real moment of play set up from ?shot=<name>:
 // the same world, the same rules and the same interface, started from a fixed spot, breath and hour.
 // tools/capture.mjs takes them.
+import { BUTTONS } from './finds/lostButtons.js';
 import { setBreath } from './giant/herBreath.js';
 import { restById } from './giant/sevenHandRests.js';
 
@@ -13,14 +14,14 @@ const night = (tracked, settled, found, buttons, more = {}) => () => ({
   tracked,
   settled: new Set(settled),
   found: new Set(found),
-  buttons: new Set(Array.from({ length: buttons }, (_, i) => 23 - i)),
+  buttons: new Set(Array.from({ length: buttons }, (_, i) => (i * 7 + 3) % BUTTONS.length)),
   told: { ...TAUGHT },
   ...more,
 });
 /** The night so far, as it would be written down: [seconds, what happened, moons, what came of it]. */
 const line = ([at, words, moons = 0, gain = '']) => ({ at, words, moons, gain });
-const LOG = [[40, 'Chest shut', -1, 'Top Quilt open'], [112, 'Warm Milk settled', 1], [196, 'Top Quilt shut', -2, 'Chest open'], [250, 'Tickled Nose settled', 1], [300, 'Slept through ten'], [462, 'Belly shut', -1, 'Top Quilt open']].map(line);
-const EARLY_LOG = [[214, 'Letter to Mitten', 0, 'a button shown'], [229, 'Belly shut', -1, 'Top Quilt open']].map(line);
+const LOG = [[640, 'Tickled Nose settled', 1], [1132, 'Belly shut', -1, 'Top Quilt open'], [1396, 'Top Quilt shut', -2, 'Belly open'], [1450, 'Warm Milk settled', 1], [1500, 'Slept through two'], [1662, 'Belly shut', -1, 'Top Quilt open']].map(line);
+const COVER_LOG = [[1116, 'Letter to Mitten', 0, '2 buttons shown'], [1132, 'Belly shut', -1, 'Top Quilt open']].map(line);
 /** The way walked so far, from corner to corner, as footprints. */
 const walked = (...corners) => corners.slice(1).flatMap(([x, z], i) => {
   const [a, b] = corners[i];
@@ -56,14 +57,15 @@ const IN_BREATH = 0.66;
 const DOWN_BRAID = 1.75;
 
 /** Half way through the night post, with a letter still in the satchel; and early on, with most of them waiting. */
-const EARLY_POST = { spy: 'delivered', mitt: 'delivered', pip: 'carried' };
+const EARLY_POST = { spy: 'delivered', mitt: 'delivered', nan: 'delivered', 'to-spy': 'delivered', pip: 'carried' };
+const LATE_POST = { nan: 'delivered', spy: 'delivered', mitt: 'delivered', curd: 'delivered', 'to-nan': 'delivered', 'to-spy': 'delivered', pip: 'carried', fir: 'carried' };
 const POST = { nan: 'delivered', spy: 'delivered', pip: 'carried', curd: 'delivered' };
 
 export const SCENES = {
   // On foot on the Knee Road with a churn of warm milk on the bed. She has just had enough: her hand is up in
   // the air, red stitches show where it will come down, and that is right across the quick way to her lips.
   cover: {
-    night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles'], 6, { post: EARLY_POST, hand: 'middle', handLeft: 'belly', moons: 4, wakings: 1, log: EARLY_LOG, seconds: 251 }),
+    night: night('milk', ['tickle'], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles', 'chin', 'shoulder', 'thumb', 'bear', 'cocoa', 'shirtButtons', 'mobile'], 18, { post: EARLY_POST, hand: 'middle', handLeft: 'belly', moons: 4, wakings: 2, log: COVER_LOG, seconds: 1150, settledAt: 640 }),
     pose({ game, chase }) {
       setBreath(0.12);
       game.troubles.byId.milk.load({ level: 92 });
@@ -117,7 +119,7 @@ export const SCENES = {
   // The big map: all of her from above. Her hand has moved to her middle and the Belly is shut, so the way from
   // her lips to her cold foot goes round; two more ways, and where each would bring that hand down next.
   map: {
-    night: night('foot', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'toes', 'wool', 'book', 'spectacles', 'slippers'], 7, { lamps: { southWest: true, southEast: true, northWest: true }, post: POST, hand: 'middle', handLeft: 'belly', moons: 3, wakings: 3, tracks: walked([12, 436], [90, 424], [350, 265], [527, 150], [440, 60], [281, -92], [120, 60], [50, 250], [-60, 405], [-251, 397], [-330, 335], [-420, 270], [-470, 150], [-462, 50]), rides: 1, seconds: 532, settledAt: 250, log: LOG }),
+    night: night('foot', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'toes', 'wool', 'book', 'spectacles', 'slippers', 'chin', 'otherEar', 'dimple', 'shoulder', 'thumb', 'cocoa', 'thimble', 'nightLight', 'earwell'], 24, { lamps: { southWest: true, southEast: true, northWest: true }, post: LATE_POST, hand: 'middle', handLeft: 'belly', moons: 3, wakings: 3, tracks: walked([12, 436], [90, 424], [350, 265], [527, 150], [440, 60], [281, -92], [120, 60], [50, 250], [-60, 405], [-251, 397], [-330, 335], [-420, 270], [-470, 150], [-462, 50]), rides: 1, seconds: 1732, settledAt: 1450, log: LOG }),
     pose({ game, chase }) {
       setBreath(0.2);
       ride(game, { x: -462, z: 40, heading: EAST, speed: 0 });
@@ -148,7 +150,7 @@ export const SCENES = {
   // Down from the south-west bedpost at dusk, under a dandelion seed: her braid and the Open Book below, two
   // ways lit up through the dark, and everything lost that the lamps have shown there where it lies.
   glide: {
-    night: night('sheep', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'wool', 'book'], 7, { lamps: { southWest: true, southEast: true, northWest: true }, post: POST, moons: 4, seconds: 412, settledAt: 250 }),
+    night: night('sheep', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'wool', 'book', 'chin', 'shoulder', 'thumb', 'cocoa', 'drifts', 'spectacles', 'fence'], 21, { lamps: { southWest: true, southEast: true, northWest: true }, post: LATE_POST, moons: 4, seconds: 1540, settledAt: 1450 }),
     pose({ game, chase }) {
       setBreath(0.1);
       stand(game, { x: -730, z: 412, heading: DOWN_BRAID });

@@ -1,17 +1,24 @@
-// Twenty-four buttons she has lost over the years, all over herself. Pip sews them onto the bed, and
-// every few of them make it better: a bigger sheet, hushed wheels, springs, and goose-down to glide on.
+// Sixty buttons she has lost over the years, all over herself. Pip sews them on, and every few of them buy
+// something that changes which way is worth taking: more sail, less noise, a jump, a longer glide.
 
 export const BUTTONS = [
   [64, 372], [178, 394], [66, 327], [-150, 352], [-226, 336], [-316, 150], [-300, 60], [-404, 26], [-438, -4], [-520, 0], [-603, 44], [-556, -136],
   [-704, 94], [-690, -226], [-420, 300], [-86, -98], [-206, -300], [138, -418], [205, -424], [246, 96], [420, 8], [352, 262], [600, 66], [690, -40],
+  [490, -430], [460, 400], [-90, -400], [-660, -360], [690, 90], [-730, 340], [-150, 140], [370, -340], [670, 200], [210, -290], [-610, 450], [-700, -100],
+  [-260, -170], [160, -160], [390, -160], [-320, 283], [-370, -200], [610, -410], [230, 290], [-470, -430], [560, 310], [60, -300], [350, 160], [-730, 0],
+  [-230, 230], [-60, 290], [500, -310], [-510, 400], [750, 290], [-390, -100], [590, -250], [30, 140], [280, 0], [-160, -140], [460, 260], [-540, -330],
 ];
 
-/** What the bed gets, and at how many buttons. */
+/** What they buy, and at how many buttons. */
 export const GEAR = [
   { at: 4, id: 'sheet', name: 'A bigger sheet', line: 'More sail, more speed.' },
-  { at: 9, id: 'tyres', name: 'Felt tyres', line: 'The wheels make half the noise on her skin.' },
-  { at: 15, id: 'springs', name: 'Mattress springs', line: 'Press Shift on the bed to jump.' },
-  { at: 22, id: 'down', name: 'Goose-down', line: 'Keep the sheet up in the air and the bed glides.' },
+  { at: 10, id: 'springs', name: 'Mattress springs', line: 'Press Shift on the bed to jump.' },
+  { at: 17, id: 'socks', name: 'Bed socks', line: 'Your own steps make half the noise, even at a run.' },
+  { at: 25, id: 'tyres', name: 'Felt tyres', line: 'The wheels make half the noise on her skin.' },
+  { at: 33, id: 'down', name: 'Goose-down', line: 'Keep the sheet up in the air and the bed glides.' },
+  { at: 42, id: 'butter', name: 'Buttered wheels', line: 'The bed pedals half as fast again.' },
+  { at: 51, id: 'seed', name: 'A bigger seed', line: 'You drift down half as fast, and get twice as far.' },
+  { at: 60, id: 'nightcap', name: 'A nightcap for the clock', line: 'It still strikes, but she never hears it.' },
 ];
 
 export function createLostButtons(game) {
@@ -19,8 +26,12 @@ export function createLostButtons(game) {
 
   const fitGear = () => {
     const n = game.night.buttons.size;
-    for (const g of GEAR) game.bed.gear[g.id] = n >= g.at;
-    game.stir.hush = game.bed.gear.tyres ? 0.55 : 1;
+    const { gear } = game.bed;
+    for (const g of GEAR) gear[g.id] = n >= g.at;
+    game.stir.hush = gear.tyres ? 0.55 : 1;
+    game.stir.tread = gear.socks ? 0.5 : 1;
+    game.pim.seedLift = gear.seed ? 0.5 : 1;
+    game.night.capped = gear.nightcap;
     game.bed.trim();
   };
 
@@ -50,11 +61,13 @@ export function createLostButtons(game) {
           }
           continue;
         }
-        item.mesh.visible = Math.hypot(item.x - at.x, item.z - at.z) < 420;
+        const away = Math.hypot(item.x - at.x, item.z - at.z);
+        item.mesh.visible = away < 420;
+        item.mesh.castShadow = away < 130;
         item.mesh.position.set(item.x, y, item.z);
         item.mesh.rotation.y = time * 1.5 + item.id;
         const reach = game.mode === 'foot' ? 2.4 : 3.8;
-        if (Math.hypot(item.x - at.x, item.z - at.z) < reach && Math.abs(at.y + 1 - y) < 5) {
+        if (away < reach && Math.abs(at.y + 1 - y) < 5) {
           night.buttons.add(item.id);
           item.gone = 0.001;
           game.sound.play('button', { step: night.buttons.size });

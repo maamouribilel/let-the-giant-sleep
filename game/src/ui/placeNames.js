@@ -14,7 +14,7 @@ const MOST_ALOFT = 9;
 const THOUGHT_OF = 12;
 const ALOFT = 18;
 /** Things that stand up off the land: how high to hang their names. */
-const TALL = { wool: 62, book: 62, spectacles: 58, blocks: 82, slippers: 34 };
+const TALL = { wool: 62, book: 62, spectacles: 58, blocks: 82, slippers: 34, reel: 50, nightLight: 56, thimble: 42, comb: 58, top: 66, cocoa: 66 };
 /** What the clock will do next, for whoever can see it: the name it goes by, and what it will cost. */
 const strikes = ({ seconds }) => `Strikes ${hourName(hourOf(seconds) + 1)} in ${formatClock(untilStrike(seconds))}`;
 const costs = (night) => (sleepsThrough(night) ? 'she sleeps through it' : 'costs her a moon');
@@ -60,7 +60,7 @@ export function createPlaceNames() {
   /** From up on a bedpost: everything lost that you know of, there where it lies. */
   function lost({ night, buttons, troubles, post }) {
     const finds = buttons.items.filter((item) => buttons.known(item)).map((item) => ({ id: `button${item.id}`, name: 'Lost button', x: item.x, z: item.z }));
-    const letters = post.letters.filter((letter) => !night.post[letter.id]).map(({ sender }) => ({ id: `letter${sender.id}`, name: 'A letter waits', x: sender.x, z: sender.z }));
+    const letters = post.waiting().map(({ sender }) => ({ id: `letter${sender.id}`, name: 'A letter waits', x: sender.x, z: sender.z }));
     const { sheep } = troubles.byId;
     const flock = sheep.flock.filter((one) => sheep.known(one)).map((one, i) => ({ id: `sheep${i}`, name: 'Lost sheep', x: one.x, z: one.z }));
     return [...flock, ...letters, ...finds].map((thing) => ({ ...thing, kind: 'find' }));

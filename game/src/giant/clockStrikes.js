@@ -16,9 +16,9 @@ export const clockTime = (seconds) => `${((hourOf(seconds) + 11) % 12) + 1}:${St
 
 /** Seconds until it strikes again. */
 export const untilStrike = (seconds) => ((hourOf(seconds) + 1) * 60 - minutesOf(seconds)) * MINUTE;
-/** Whether something has been settled since the last strike, so that she will sleep through the next. */
-export const sleepsThrough = (night) => night.done || (night.settledAt !== null && hourOf(night.settledAt) === hourOf(night.seconds));
+/** Whether she will sleep through the next strike: something has been settled since the last one, or the clock wears a nightcap. */
+export const sleepsThrough = (night) => night.done || night.capped || (night.settledAt !== null && hourOf(night.settledAt) === hourOf(night.seconds));
 
 /** How often it will strike in the next `more` seconds, and how many moons that takes from her. */
 export const strikesIn = (night, more) => hourOf(night.seconds + more) - hourOf(night.seconds);
-export const moonsForStrikes = (night, strikes) => (night.done ? 0 : Math.max(0, Math.min(strikes - (sleepsThrough(night) ? 1 : 0), night.moons - 1)));
+export const moonsForStrikes = (night, strikes) => (night.done || night.capped ? 0 : Math.max(0, Math.min(strikes - (sleepsThrough(night) ? 1 : 0), night.moons - 1)));

@@ -59,7 +59,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   /** Everything there is left to find, for the ways to be told apart by. */
   const unfound = () => {
     const as = (kind) => ({ x, z }) => ({ x, z, kind });
-    const letters = game.post.letters.filter((letter) => night.post[letter.id] !== 'delivered').map((letter) => (night.post[letter.id] ? letter.reader : letter.sender));
+    const letters = [...game.post.waiting().map((letter) => letter.sender), ...game.post.carried().map((letter) => letter.reader)];
     return [
       ...letters.map(as('letter')),
       ...game.buttons.items.filter((item) => !night.buttons.has(item.id)).map(as('button')),

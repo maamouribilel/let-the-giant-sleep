@@ -149,7 +149,8 @@ export function createSailbed(scene) {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, heading: 0,
     grounded: true, steer: 0, speed: 0, sail: 0, fill: 0, lean: 0, spin: 0, airTime: 0, pull: 0,
     /** What the lost buttons have bought: a bigger sheet, felt tyres, springs, goose-down. */
-    gear: { sheet: false, tyres: false, springs: false, down: false },
+    /** What the lost buttons have bought so far, by name. */
+    gear: {},
     /** Extra weight on the rope behind, as a share of the bed's own drive. */
     towing: 0,
     flying: false,
@@ -211,7 +212,7 @@ export function createSailbed(scene) {
       const [gx, gz] = slopeAt(bed.x, bed.z, 2);
       const climb = gx * s + gz * c;
       const tip = gx * c - gz * s;
-      const topPedal = PEDAL_SPEED * surface.pace;
+      const topPedal = PEDAL_SPEED * surface.pace * (bed.gear.butter ? 1.45 : 1);
       const load = 1 / (1 + bed.towing);
       if (controls.throttle > 0) along += 12.5 * controls.throttle * Math.max(0, 1 - along / topPedal) * load * dt;
       else if (controls.throttle < 0) along += (along > 0.6 ? -17 : -6 * Math.max(0, 1 + along / 5)) * dt;

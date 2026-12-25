@@ -49,7 +49,7 @@ export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, thing
     const p = route.points[i];
     const surface = surfaceAt(p.x, p.z);
     const speed = paceOn(surface, riding);
-    const felt = feltBy(surface, speed, riding, stir.hush);
+    const felt = feltBy(surface, speed, riding, riding ? stir.hush : stir.tread);
     level = Math.max(0, level + (felt > 0.03 ? stirredBy(felt, stir.moons) : -SETTLES) * ((p.at - route.points[i - 1].at) / speed));
     most = Math.max(most, level);
     x += p.x * felt;

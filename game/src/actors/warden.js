@@ -193,6 +193,8 @@ export function createWarden(scene) {
     model,
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, heading: 0,
     grounded: true, tiptoe: false, humming: false, stride: 0, airTime: 0, squash: 0, gliding: false, spread: 0,
+    /** How fast the seed lets you down: less with a bigger one. */
+    seedLift: 1,
     /** Set while something else moves Pim: riding, thrown by a sneeze, on a lift. */
     carried: false,
   };
@@ -253,7 +255,7 @@ export function createWarden(scene) {
       pim.gliding = glide && pim.airTime > 0.45 && pim.vy < -3;
       if (pim.gliding) {
         windAt(pim.x, pim.z, wind);
-        pim.vy = damp(pim.vy, -SINK + Math.min(1.6, Math.hypot(wind.x, wind.z) * GUST), 8, dt);
+        pim.vy = damp(pim.vy, -SINK * pim.seedLift + Math.min(1.6 * pim.seedLift, Math.hypot(wind.x, wind.z) * GUST), 8, dt);
         pim.vx = damp(pim.vx, move.x * 14 + wind.x * DRIFT, 1.6, dt);
         pim.vz = damp(pim.vz, move.z * 14 + wind.z * DRIFT, 1.6, dt);
       }

@@ -29,7 +29,17 @@ export function createTrimmings({ hull, wheels }, part) {
   const lines = part(POSTS.map((post) => bar(MASTHEAD, post, 0.014, '#e9e0cf', 4)));
   const springs = part([[-0.68, 1.15], [0.68, 1.15], [-0.68, -1.15], [0.68, -1.15]].flatMap(([x, z]) => coil(x, z)));
   const down = part(eiderdown());
-  hull.add(lines, springs, down);
+  // A pair of bed socks pegged out on the foot rail, and a pat of butter on every hub.
+  const socks = part([-0.34, 0.3].flatMap((x) => [
+    piece(tube(0.1, 0.09, 0.42, 9), '#5f9150', { at: [x, 0.82, -1.86] }), piece(ball(0.12, 1), '#e3a93c', { at: [x, 0.6, -1.92], size: [0.85, 0.75, 1.5] }),
+    ...[0.94, 0.8].map((y) => piece(ring(0.1, 0.025, 5, 12), '#fbf1da', { at: [x, y, -1.86], turn: [Math.PI / 2, 0, 0] })),
+  ]));
+  hull.add(lines, springs, down, socks);
+  const pats = wheels.map(({ wheel }) => {
+    const pat = part([-1, 1].map((side) => piece(ball(0.13, 1), '#ffd95a', { at: [side * 0.08, 0, 0], size: [0.6, 1, 1] })));
+    wheel.add(pat);
+    return pat;
+  });
 
   const tyres = wheels.map(({ wheel }) => {
     const tyre = part([piece(ring(0.45, 0.085, 8, 24), FELT, { turn: [0, Math.PI / 2, 0] })]);
@@ -37,10 +47,10 @@ export function createTrimmings({ hull, wheels }, part) {
     return tyre;
   });
 
-  const pennants = Array.from({ length: 8 }, (_, i) => {
+  const pennants = Array.from({ length: 14 }, (_, i) => {
     const pennant = part([piece(tube(0.3, 0.3, 0.02, 3), '#ffffff', { at: [0, -0.16, 0], turn: [Math.PI / 2, 0, 0] })], cloth({ side: THREE.DoubleSide }, { still: true, backlit: 0.6 }));
     // Alternate sides, spaced down the line.
-    const t = 0.16 + Math.floor(i / 2) * 0.2;
+    const t = 0.13 + Math.floor(i / 2) * 0.125;
     pennant.position.set(...MASTHEAD.map((from, axis) => from + (POSTS[i % 2][axis] - from) * t));
     hull.add(pennant);
     return pennant;
@@ -51,7 +61,9 @@ export function createTrimmings({ hull, wheels }, part) {
     show(gear, colors) {
       springs.visible = gear.springs;
       down.visible = gear.down;
+      socks.visible = gear.socks;
       for (const tyre of tyres) tyre.visible = gear.tyres;
+      for (const pat of pats) pat.visible = gear.butter;
       lines.visible = colors.length > 0;
       pennants.forEach((pennant, i) => {
         pennant.visible = i < colors.length;

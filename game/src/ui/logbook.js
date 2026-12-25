@@ -16,10 +16,12 @@ export function writeLogbook(host, game, { track, follow }) {
     const settled = night.settled.has(t.id);
     return `<button type="button" data-trouble="${t.id}" class="${settled ? 'settled' : t === tracked && !game.pin ? 'now' : ''}" ${settled ? 'disabled' : ''}>${icon(t.icon)}<span>${t.title}<em>${settled ? 'Settled' : t.pitch}</em></span></button>`;
   }).join('');
-  const gear = GEAR.map((g) => `<div class="${bed.gear[g.id] ? 'have' : ''}" title="${g.line}">${icon(g.id)}<span>${g.name}</span><small>${bed.gear[g.id] ? 'fitted' : `${g.at} buttons`}</small></div>`).join('');
+  const gear = GEAR.map((g) => `<div class="${bed.gear[g.id] ? 'have' : ''}" title="${g.line}">${icon(g.id)}<span>${g.name}</span>${bed.gear[g.id] ? '' : `<small>${g.at} buttons</small>`}</div>`).join('');
+  const waiting = post.waiting();
   const letters = post.letters.map((letter) => {
-    const state = night.post[letter.id] ?? 'waiting';
-    return sign('letter', { waiting: '', carried: 'now', delivered: 'have' }[state], state === 'waiting' ? `${letter.sender.name} has something for the post` : `From ${letter.sender.name} to ${letter.reader.name}`);
+    const state = night.post[letter.id] ?? (waiting.includes(letter) ? 'waiting' : 'unwritten');
+    const about = { waiting: `${letter.sender.name} has something for the post`, unwritten: 'Nobody has written this one yet' };
+    return sign('letter', { waiting: '', unwritten: 'faint', carried: 'now', delivered: 'have' }[state], about[state] ?? `From ${letter.sender.name} to ${letter.reader.name}`);
   }).join('');
   const satchel = post.carried().map((letter) => {
     const far = Math.round(Math.hypot(letter.reader.x - game.at.x, letter.reader.z - game.at.z));

@@ -54,7 +54,7 @@ export const VILLAGERS = [
   {
     id: 'pip', name: 'Pip, up past bedtime', x: 90, z: 424, coat: '#5f9150', cap: '#e08a9b', turn: -2, small: true,
     lines: [
-      { when: (night) => night.buttons.size >= 24, say: ['ALL of them? All twenty-four? You can have my cap.'] },
+      { when: (night) => night.buttons.size >= 60, say: ['ALL of them? All sixty? You can have my cap. The clock has got the other one.'] },
       { when: () => true, say: ['I come up on her finger to see her face. Everybody else is asleep, nearly.', 'She loses buttons all over. I sew them onto your bed when you find some, and it gets better!', 'Four makes a bigger sail. Nine makes the wheels hush. Fifteen makes it jump!'] },
     ],
   },
