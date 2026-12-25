@@ -2,6 +2,7 @@
 // the same world, the same rules and the same interface, started from a fixed spot, breath and hour.
 // tools/capture.mjs takes them.
 import { BUTTONS } from './finds/lostButtons.js';
+import { heightAt } from './world/land.js';
 import { setBreath } from './giant/herBreath.js';
 import { restById } from './giant/sevenHandRests.js';
 
@@ -53,8 +54,8 @@ function stand(game, { x, z, heading }) {
 /** From the foot of the bed, the way up her; and the moment in her breath when the wind blows that way. */
 const UP_HER = -2.09;
 const IN_BREATH = 0.66;
-/** From the south-west bedpost, along her braid and past the Open Book. */
-const DOWN_BRAID = 1.75;
+/** From the south-east bedpost, west past the toy blocks. */
+const PAST_THE_BLOCKS = -1.9;
 
 /** Half way through the night post, with a letter still in the satchel; and early on, with most of them waiting. */
 const EARLY_POST = { spy: 'delivered', mitt: 'delivered', nan: 'delivered', 'to-spy': 'delivered', pip: 'carried' };
@@ -147,22 +148,24 @@ export const SCENES = {
       return 40;
     },
   },
-  // Down from the south-west bedpost at dusk, under a dandelion seed: her braid and the Open Book below, two
-  // ways lit up through the dark, and everything lost that the lamps have shown there where it lies.
+  // Under a dandelion seed off the south-east bedpost: the toy blocks close by, taller than houses, the quilt and
+  // the hill of her knee behind them, and the clouds where the bed ends.
   glide: {
-    night: night('sheep', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'wool', 'book', 'chin', 'shoulder', 'thumb', 'cocoa', 'drifts', 'spectacles', 'fence'], 21, { lamps: { southWest: true, southEast: true, northWest: true }, post: LATE_POST, moons: 4, seconds: 1540, settledAt: 1450 }),
+    night: night('sheep', ['tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'pinwood', 'southEast', 'bear', 'wool', 'thumb', 'shoulder', 'chin', 'nightLight', 'shin'], 15, { lamps: { southEast: true }, post: EARLY_POST, moons: 4, seconds: 868, settledAt: 640 }),
     pose({ game, chase }) {
       setBreath(0.1);
-      stand(game, { x: -730, z: 412, heading: DOWN_BRAID });
+      stand(game, { x: 728, z: 440, heading: PAST_THE_BLOCKS });
       chase.zoom = 0.82;
-      chase.cut(DOWN_BRAID, 0.28);
+      chase.cut(PAST_THE_BLOCKS, 0.1);
       return 20;
     },
     after({ game, chase }) {
-      game.pim.placeAt(-706, 400, DOWN_BRAID, game.posts.posts.find((p) => p.id === 'southWest').top - 10);
+      const { pim } = game;
+      pim.placeAt(728, 440, PAST_THE_BLOCKS + 0.1, heightAt(728, 440) + 40);
+      Object.assign(pim, { vy: -3.2, airTime: 1 });
       for (const code of ['KeyW', 'Space']) press(code);
-      for (let i = 0; i < 96; i += 1) {
-        chase.cut(DOWN_BRAID, 0.28);
+      for (let i = 0; i < 60; i += 1) {
+        chase.cut(PAST_THE_BLOCKS, 0.1);
         game.step(1 / 60);
       }
     },

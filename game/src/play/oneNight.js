@@ -95,7 +95,9 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   let floatDown = null;
   let sinceSave = 0;
   let shiver = 0;
-  let sinceBreathHint = 0;
+  let saidSail = false;
+  /** Give the first words about pedalling time to be read before any about the sail. */
+  let sailWaits = 0;
   let ridingAs = 'foot';
   let remap = 0;
   let struck = hourOf(night.seconds);
@@ -621,7 +623,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     const settledDown = game.mode === 'foot' || (game.mode === 'bed' && bed.grounded);
     game.nav.step(dt, time, game.at.x, game.at.z, settledDown);
     findPlaces();
-    giveHints(dt);
+    giveHints();
     sinceSave += dt;
     if (sinceSave > 12 && settledDown && falling === 0) game.autosave();
 
@@ -653,7 +655,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   };
 
   /** A few words about the controls, each given once, when they are first some use. */
-  function giveHints(dt) {
+  function giveHints() {
     const { told } = night;
     if (game.mode === 'foot' && !told.mount && night.seconds > 0.5) {
       told.mount = true;
@@ -662,15 +664,18 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     if (game.mode === 'bed') {
       if (!told.pedal) {
         told.pedal = true;
+        sailWaits = night.seconds + 5;
         hud.hint('pedal');
-      } else if (!told.sail && Math.abs(bed.speed) > 7) {
+      } else if (!told.sail) {
+        // Said while her breath really is behind you, unsaid when it turns, until the sheet has gone up once.
         const tail = Math.sin(bed.heading) * (bed.x + 474) + Math.cos(bed.heading) * bed.z;
-        sinceBreathHint += dt;
-        if (breath.flow * tail > 0 && Math.abs(breath.flow) > 0.4) {
-          told.sail = true;
-          hud.hint('sail');
+        const fair = night.seconds > sailWaits && breath.flow * tail > 0 && Math.abs(breath.flow) > 0.4;
+        if (fair && bed.sail > 0.6) told.sail = true;
+        if (fair !== saidSail && (saidSail || Math.abs(bed.speed) > 7)) {
+          saidSail = fair;
+          hud.hint(fair ? 'sail' : null);
         }
-      } else if (told.sail && !told.routes && night.metres > 260) {
+      } else if (!told.routes && night.metres > 260) {
         told.routes = true;
         hud.hint('routes');
       }

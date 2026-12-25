@@ -15,8 +15,8 @@ const hour = (o) => ({
 export const HOURS = [
   hour({ name: 'Golden hour', light: [0.30, 0.44, 0.84], sun: 4.4, sky: 1.6, stars: 0, moon: 0, fog: 0.00027,
     colors: { sun: '#ffbf78', high: '#2f6fb8', mid: '#86b4cf', low: '#ffc79c', glow: '#ff9d62', sky: '#8fb0de', bounce: '#c0935c', fog: '#a9b1cf', fogSun: '#ffbf86', cloud: '#fff1e0', cloudShade: '#a98bb4' } }),
-  hour({ name: 'Last light', light: [0.16, 0.33, 0.93], sun: 4.2, sky: 1.5, stars: 0, moon: 0, fog: 0.00033,
-    colors: { sun: '#ffa055', high: '#3560a8', mid: '#b99cbd', low: '#ffb07c', glow: '#ff7f48', sky: '#969dd2', bounce: '#c08660', fog: '#ab99c0', fogSun: '#ffa672', cloud: '#ffd9bd', cloudShade: '#9a74a4' } }),
+  hour({ name: 'Last light', light: [0.16, 0.33, 0.93], sun: 4.4, sky: 1.62, stars: 0, moon: 0, fog: 0.00033,
+    colors: { sun: '#ffa055', high: '#3560a8', mid: '#7fa8d6', low: '#ffb48c', glow: '#ff7f48', sky: '#969dd2', bounce: '#c08660', fog: '#a3a0c8', fogSun: '#ffa672', cloud: '#ffdcc6', cloudShade: '#9a74a4' } }),
   hour({ name: 'Rose dusk', light: [-0.12, 0.22, 0.96], sun: 3.0, sky: 1.6, stars: 0.12, moon: 0, fog: 0.0006,
     colors: { sun: '#ff7f62', high: '#3d4f93', mid: '#a878a8', low: '#ff9a86', glow: '#ff6f5a', sky: '#9a8bc6', bounce: '#a9707c', fog: '#a57fa8', fogSun: '#ff9c80', cloud: '#ffb9a8', cloudShade: '#85609a' } }),
   hour({ name: 'Violet hour', light: [0.42, 0.52, 0.5], sun: 1.0, sky: 1.15, stars: 0.5, moon: 0.7, fog: 0.00066,

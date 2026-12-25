@@ -26,8 +26,10 @@ export function createWords() {
       $('spoken').querySelector('span').textContent = line;
       spokenFor = 2.6 + line.length * 0.055;
     },
+    /** One of the hints above, or nothing to take the last one back. */
     hint(name) {
-      $('hint').hidden = false;
+      $('hint').hidden = !name;
+      if (!name) return;
       $('hint').innerHTML = HINTS[name];
       hintFor = 7.5;
     },
