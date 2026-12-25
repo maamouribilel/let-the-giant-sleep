@@ -39,6 +39,9 @@ export function createChaseCamera() {
   const lookAt = new THREE.Vector3();
   let distance = 8;
   let clear = 1;
+  let aside = 0;
+  let still = 0;
+  let gaze = 0;
   let fresh = true;
 
   /** Forget where the camera was: the next frame starts in place instead of flying there. */
@@ -53,7 +56,7 @@ export function createChaseCamera() {
     eye.updateProjectionMatrix();
   };
 
-  /** `who` is { x, y, z, heading, speed, mode } with mode one of foot, bed, air, fly, lift. */
+  /** `who` is { x, y, z, heading, speed, mode, toward } with mode one of foot, bed, air, carried, fly, lift. */
   chase.step = (dt, who, look) => {
     chase.idle += dt;
     if (Math.abs(look.x) + Math.abs(look.y) > 0.5) {
@@ -74,7 +77,13 @@ export function createChaseCamera() {
       chase.yaw += angleDelta(chase.yaw, who.heading) * (1 - Math.exp(-0.55 * dt)) * Math.abs(Math.cos(angleDelta(chase.yaw, who.heading) / 2));
     }
 
-    const far = { foot: 7.4, lift: 11, air: 15, bed: 10.6 + pace * 0.13, fly: 17 }[who.mode] * chase.zoom;
+    // Up on her hand, stand well back: it is as big as a village, and it knows where it is going.
+    if (who.mode === 'carried') {
+      chase.yaw += angleDelta(chase.yaw, who.toward) * (1 - Math.exp(-0.9 * smoothstep(0.6, 2, chase.idle) * dt));
+      chase.pitch = lerp(chase.pitch, 0.3, 1 - Math.exp(-1.2 * dt));
+    }
+
+    const far = { foot: 7.4, lift: 11, air: 15, carried: 70, bed: 10.6 + pace * 0.13, fly: 17 }[who.mode] * chase.zoom;
     distance = fresh ? far : damp(distance, far, 2.6, dt);
     const lift = riding ? 2.7 : 1.7;
     want.set(who.x, who.y + lift, who.z);
@@ -86,8 +95,15 @@ export function createChaseCamera() {
       if (target.distanceTo(want) > 30) target.copy(want);
     }
 
+    // On foot Pim walks a little left of the middle. Stand still, and the camera steps further aside to frame
+    // what lies ahead.
+    still = pace < 0.4 && who.mode === 'foot' ? still + dt : 0;
+    const wantAside = who.mode === 'foot' ? lerp(0.7, 1.45, smoothstep(0.7, 2.2, still)) * Math.min(1, chase.zoom) : 0;
+    aside = fresh ? wantAside : damp(aside, wantAside, 2.4, dt);
     const flat = Math.cos(chase.pitch) * distance;
-    eye.position.set(target.x - Math.sin(chase.yaw) * flat, target.y + Math.sin(chase.pitch) * distance, target.z - Math.cos(chase.yaw) * flat);
+    const sideX = -Math.cos(chase.yaw) * aside;
+    const sideZ = Math.sin(chase.yaw) * aside;
+    eye.position.set(target.x + sideX - Math.sin(chase.yaw) * flat, target.y + Math.sin(chase.pitch) * distance, target.z + sideZ - Math.cos(chase.yaw) * flat);
     // Never under the hill: rise over whatever is between the camera and Pim.
     let raise = 0;
     for (const t of [1, 0.75, 0.5]) {
@@ -97,6 +113,8 @@ export function createChaseCamera() {
       raise = Math.max(raise, (heightAt(px, pz) + 1.1 - py) / t);
     }
     eye.position.y += Math.max(0, raise);
+    // And look out over the slope, not down at it: the whole of her lies ahead.
+    gaze = fresh ? raise * 0.7 : damp(gaze, raise * 0.7, 4, dt);
     // Nor inside a house: come in closer until nothing is in the way, then ease back out.
     const open = wayOut(target, eye.position);
     clear = fresh || open < clear ? open : damp(clear, open, 2.2, dt);
@@ -108,7 +126,7 @@ export function createChaseCamera() {
     chase.shake = Math.max(0, chase.shake - dt * 1.1);
     const s = chase.shake * chase.shake * 0.7;
     const now = performance.now() / 1000;
-    lookAt.set(target.x + Math.sin(now * 47) * s, target.y + Math.sin(now * 53 + 1) * s, target.z + Math.sin(now * 41 + 2) * s);
+    lookAt.set(target.x + sideX + Math.sin(now * 47) * s, target.y + gaze + Math.sin(now * 53 + 1) * s, target.z + sideZ + Math.sin(now * 41 + 2) * s);
     eye.lookAt(lookAt);
     const fov = 58 + smoothstep(10, 34, pace) * 13;
     const next = fresh ? fov : damp(eye.fov, fov, 3, dt);

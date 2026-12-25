@@ -1,7 +1,7 @@
 // Everything that is not land: the painted sky with its sun, moon, stars and northern lights, and
 // the sea of cloud the bed floats on.
 import * as THREE from 'three';
-import { AIR_GLSL, air } from '../render/dress.js';
+import { air, AIR_GLSL } from '../render/dress.js';
 import { seededRandom } from '../util/math.js';
 
 const NOISE = /* glsl */ `

@@ -2,7 +2,7 @@
 // sail. Pedals will take it anywhere, slowly. The sheet, raised while the giant's breath runs the
 // way you are pointing, will take it as fast as you dare.
 import * as THREE from 'three';
-import { windAt } from '../giant/breath.js';
+import { windAt } from '../giant/herBreath.js';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { ball, bar, bend, box, piece, ring, stitch, tube } from '../render/shapes.js';
 import { clamp, damp, lerp, smoothstep } from '../util/math.js';
@@ -321,10 +321,12 @@ export function createSailbed(scene) {
     return events;
   };
 
-  /** Nobody aboard: brakes on, sheet down, rising and falling with the ground. */
+  /** Nobody aboard: brakes on, rising and falling with the ground. */
   bed.rest = (dt) => {
-    bed.sail = damp(bed.sail, 0, 6, dt);
-    bed.fill = damp(bed.fill, 0, 6, dt);
+    // Parked, the sheet is left half up: it shows where the bed is, and which way she is breathing.
+    windAt(bed.x, bed.z, wind);
+    bed.sail = damp(bed.sail, 0.62, 2, dt);
+    bed.fill = damp(bed.fill, clamp((wind.x * Math.sin(bed.heading) + wind.z * Math.cos(bed.heading)) * 1.1, -0.7, 1), 3, dt);
     bed.steer = damp(bed.steer, 0, 6, dt);
     bed.speed = 0;
     bed.vx = 0;

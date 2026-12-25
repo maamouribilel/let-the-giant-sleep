@@ -1,8 +1,11 @@
 // Her breathing: the clock the whole world keeps. Out for five seconds, and a warm wind runs from
 // her mouth to the ends of the bed; in for four and a half, and it all runs back. The sail, the
 // grass, the clouds, the sound and the rise of her chest all read the same phase.
-import { CHEST, MOUTH } from './anatomy.js';
 import { clamp, smoothstep } from '../util/math.js';
+
+/** Where the wind comes from, and the part of her that rises and falls. */
+export const MOUTH = { x: -474, z: 0 };
+export const CHEST = { x: -175, z: 0, rx: 195, rz: 170 };
 
 const OUT = 5.2;
 const REST_AFTER_OUT = 0.9;

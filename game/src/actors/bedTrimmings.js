@@ -2,7 +2,7 @@
 // delivered, felt on the wheels, springs under the mattress, and an eiderdown stuffed with goose.
 import * as THREE from 'three';
 import { cloth } from '../render/dress.js';
-import { ball, bar, piece, ring, stitch, tube } from '../render/shapes.js';
+import { ball, bar, piece, ring, tube } from '../render/shapes.js';
 
 const FELT = '#c8453c';
 const STEEL = '#b9c2cc';

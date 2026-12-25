@@ -5,7 +5,9 @@ import { clamp, lerp, roundedBoxDistance, smoothstep, valueNoise } from '../util
 import { COLD, FELT, HAIR, heightAtRest, kindAt, MEADOW, PILLOW, PLUSH, QUILT, SHIRT, SKIN } from '../world/land.js';
 import { patchColorAt } from '../world/groundPaint.js';
 import { PLACES } from '../world/landmarks.js';
-import { QUICK_COLOR, QUIET_COLOR } from '../route/trail.js';
+import { WAYS } from '../route/threeWays.js';
+import { QUICK_COLOR, QUIET_COLOR, RIDE_COLOR } from '../route/trail.js';
+import { handToPlan, OUTLINE } from '../giant/sevenHandRests.js';
 
 const SCALE = 0.8;
 const LEFT = -875;
@@ -19,18 +21,23 @@ export const fromMap = (u, v) => [u / SCALE + LEFT, v / SCALE + TOP];
 const INK = '#3b2a35';
 const COLORS = { [MEADOW]: [150, 170, 98], [SKIN]: [226, 163, 120], [HAIR]: [156, 74, 42], [PILLOW]: [240, 230, 212], [FELT]: [178, 58, 54], [COLD]: [196, 212, 236], [SHIRT]: [142, 172, 204], [PLUSH]: [158, 112, 72] };
 
-/** Paint the portrait once. Takes about a fifth of a second. */
-export function paintPortrait() {
-  const canvas = document.createElement('canvas');
-  canvas.width = PORTRAIT.width;
-  canvas.height = PORTRAIT.height;
+/** Paint the portrait, about a fifth of a second for the whole of it, or paint again the part of it that has changed: `box` on the plan. */
+export function paintPortrait(canvas = null, box = null) {
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.width = PORTRAIT.width;
+    canvas.height = PORTRAIT.height;
+  }
+  const [left, top] = box ? toMap(box[0] - 4, box[1] - 4).map((n) => Math.max(0, Math.floor(n))) : [0, 0];
+  const [right, foot] = box ? toMap(box[2] + 4, box[3] + 4).map(Math.ceil) : [PORTRAIT.width, PORTRAIT.height];
+  const [wide, tall] = [Math.min(PORTRAIT.width, right) - left, Math.min(PORTRAIT.height, foot) - top];
   const pen = canvas.getContext('2d');
-  const image = pen.createImageData(PORTRAIT.width, PORTRAIT.height);
+  const image = pen.createImageData(wide, tall);
   const { data } = image;
-  for (let v = 0; v < PORTRAIT.height; v += 1) {
-    for (let u = 0; u < PORTRAIT.width; u += 1) {
+  for (let v = top; v < top + tall; v += 1) {
+    for (let u = left; u < left + wide; u += 1) {
       const [x, z] = fromMap(u + 0.5, v + 0.5);
-      const k = (v * PORTRAIT.width + u) * 4;
+      const k = ((v - top) * wide + u - left) * 4;
       const inside = -roundedBoxDistance(x, z, BED.halfX, BED.halfZ, BED.corner);
       const grain = valueNoise(u * 0.35, v * 0.35) * 0.06 + valueNoise(u * 0.02, v * 0.02) * 0.08;
       let r = 236;
@@ -70,7 +77,7 @@ export function paintPortrait() {
       data[k + 3] = 255;
     }
   }
-  pen.putImageData(image, 0, 0);
+  pen.putImageData(image, left, top);
   return canvas;
 }
 
@@ -84,25 +91,62 @@ function strokeLine(pen, points, scale) {
   pen.stroke();
 }
 
-/** Both ways to the goal: the chosen one bold, the other thin. */
+/** The part of a ride that goes through the air, as a bow over the map. */
+function strokeLeap(pen, { up, down }, scale) {
+  const [au, av] = toMap(...up);
+  const [bu, bv] = toMap(...down);
+  pen.beginPath();
+  pen.moveTo(au * scale, av * scale);
+  pen.quadraticCurveTo(((au + bu) / 2) * scale, ((av + bv) / 2 - Math.hypot(bu - au, bv - av) * 0.42) * scale, bu * scale, bv * scale);
+  pen.stroke();
+}
+
+const WAY_COLORS = { quiet: QUIET_COLOR, quick: QUICK_COLOR, ride: RIDE_COLOR };
+
+/** Every way to the goal: the chosen one bold, the others thin. */
 export function drawRoutes(pen, nav, scale, weight) {
   pen.lineCap = 'round';
   pen.lineJoin = 'round';
-  for (const route of [nav.preferQuick ? nav.quiet : nav.quick, nav.chosen()]) {
-    if (!route) continue;
-    const chosen = route === nav.chosen();
-    pen.setLineDash(chosen ? [] : [weight * 1.6, weight * 2]);
-    pen.strokeStyle = 'rgba(40, 24, 40, 0.75)';
-    pen.lineWidth = weight * (chosen ? 1.9 : 1.1);
-    strokeLine(pen, route.points, scale);
-    pen.strokeStyle = route.quick ? QUICK_COLOR : QUIET_COLOR;
-    pen.lineWidth = weight * (chosen ? 1.15 : 0.6);
-    strokeLine(pen, route.points, scale);
+  const chosen = nav.chosen();
+  for (const way of WAYS.filter((w) => nav[w]).sort((a, b) => (nav[a] === chosen) - (nav[b] === chosen))) {
+    const route = nav[way];
+    const bold = route === chosen;
+    pen.setLineDash(bold ? [] : [weight * 1.6, weight * 2]);
+    for (const [ink, wide] of [['rgba(40, 24, 40, 0.75)', bold ? 1.9 : 1.1], [WAY_COLORS[way], bold ? 1.15 : 0.6]]) {
+      pen.strokeStyle = ink;
+      pen.lineWidth = weight * wide;
+      strokeLine(pen, route.points, scale);
+      if (!route.ride) continue;
+      strokeLeap(pen, route, scale);
+      strokeLine(pen, route.after, scale);
+    }
   }
   pen.setLineDash([]);
 }
 
-/** Which way Pim is facing: a cream arrowhead with a dark edge. */
+/** The outline of her hand at a place where it could lie, in running stitch, and filled if `fill` is given. */
+export function drawHand(pen, rest, scale, weight, color, fill = null) {
+  pen.lineCap = 'round';
+  pen.lineJoin = 'round';
+  pen.beginPath();
+  for (const [x, z] of OUTLINE) {
+    const [u, v] = toMap(...handToPlan(rest, x, z));
+    pen.lineTo(u * scale, v * scale);
+  }
+  if (fill) {
+    pen.closePath();
+    pen.fillStyle = fill;
+    pen.fill();
+  }
+  for (const [ink, wide] of [['rgba(40, 24, 40, 0.7)', 1.8], [color, 1]]) {
+    pen.setLineDash([weight * 1.3, weight * 2.1]);
+    pen.strokeStyle = ink;
+    pen.lineWidth = weight * wide;
+    pen.stroke();
+  }
+  pen.setLineDash([]);
+}
+
 export function drawArrow(pen, x, z, heading, scale, size) {
   const [u, v] = toMap(x, z);
   pen.save();
@@ -158,12 +202,84 @@ export function drawLetter(pen, x, z, scale, size, fill) {
   pen.stroke();
 }
 
-/** The lettering: names for the parts of her in sweeping capitals, and the places you have found. `busy` is spots already taken, as [x, z, radius on paper]: a name that will not fit is left off. */
-export function letterMap(pen, scale, found, busy = []) {
-  const boxes = busy.map(([x, z, r]) => {
-    const [u, v] = toMap(x, z);
-    return [(u - r) * scale, (v - r) * scale, (u + r) * scale, (v + r) * scale];
-  });
+const LETTERING = '"Gill Sans", "Gill Sans MT", "Avenir Next", "Trebuchet MS", sans-serif';
+
+/** A few words with a pale edge, so that they read on any patch. */
+function letter(pen, text, u, v, size, ink, edge = 'rgba(255, 248, 230, 0.95)') {
+  pen.font = `700 ${Math.round(size)}px ${LETTERING}`;
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.lineJoin = 'round';
+  pen.lineWidth = size * 0.3;
+  pen.strokeStyle = edge;
+  pen.strokeText(text, u, v);
+  pen.fillStyle = ink;
+  pen.fillText(text, u, v);
+}
+
+/**
+ * A round marker with a drawing in it, and its name beside it wherever there is room. Returns the box it takes
+ * up on paper. `taken` is the boxes that are in use already.
+ */
+export function nameSpot(pen, x, z, scale, { size, fill, name, path, taken, below = false }) {
+  const [u, v] = toMap(x, z).map((n) => n * scale);
+  const r = size * scale;
+  if (r > 0) {
+    pen.beginPath();
+    pen.arc(u, v, r, 0, Math.PI * 2);
+    pen.fillStyle = fill;
+    pen.fill();
+    pen.lineWidth = r * 0.17;
+    pen.strokeStyle = '#fff8e6';
+    pen.stroke();
+    pen.save();
+    pen.translate(u - r * 0.72, v - r * 0.72);
+    pen.scale((r * 1.44) / 24, (r * 1.44) / 24);
+    pen.lineWidth = 2.6;
+    pen.lineCap = 'round';
+    pen.lineJoin = 'round';
+    pen.strokeStyle = '#fff8e6';
+    pen.stroke(path);
+    pen.restore();
+  }
+  const tall = (r > 0 ? size * 1.05 : 21) * scale;
+  pen.font = `700 ${Math.round(tall)}px ${LETTERING}`;
+  const half = pen.measureText(name).width / 2 + 3;
+  const wide = PORTRAIT.width * scale;
+  const gap = (r > 0 ? r * 1.2 : 17 * scale) + tall * 0.62;
+  const spots = [[0, -gap], [0, gap], [half + r * 1.3, 0], [-half - r * 1.3, 0]];
+  if (below) spots.reverse().unshift([0, gap]);
+  const box = ([du, dv]) => [u + du - half, v + dv - tall * 0.55, u + du + half, v + dv + tall * 0.55];
+  const free = (b) => b[0] > 6 && b[2] < wide - 6 && taken.every((o) => b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]);
+  const at = spots.find((spot) => free(box(spot))) ?? spots[0];
+  letter(pen, name, u + at[0], v + at[1], tall, INK);
+  const [a, b, c, d] = box(at);
+  return [Math.min(a, u - r), Math.min(b, v - r), Math.max(c, u + r), Math.max(d, v + r)];
+}
+
+/** What her hand would do there, sewn on a tag over the back of it. Returns the box it takes up on paper. */
+export function nameHand(pen, rest, scale, words, fill) {
+  const [u, v] = toMap(...handToPlan(rest, 34, 0)).map((n) => n * scale);
+  const size = 23 * scale;
+  pen.font = `700 ${Math.round(size)}px ${LETTERING}`;
+  const half = pen.measureText(words).width / 2 + size * 0.5;
+  pen.beginPath();
+  pen.roundRect(u - half, v - size * 0.75, half * 2, size * 1.5, size * 0.5);
+  pen.fillStyle = fill.replace(/[\d.]+\)$/, '1)');
+  pen.fill();
+  pen.lineWidth = 2.4 * scale;
+  pen.strokeStyle = '#fff8e6';
+  pen.stroke();
+  pen.fillStyle = '#fff8e6';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillText(words, u, v + size * 0.05);
+  return [u - half, v - size, u + half, v + size];
+}
+
+/** The lettering: names for the parts of her in sweeping capitals, and the places you have found. `taken` is the boxes in use on paper: a name that will not fit is left off. */
+export function letterMap(pen, scale, found, taken = []) {
+  const boxes = [...taken];
   const free = (a) => boxes.every((b) => a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
@@ -192,13 +308,10 @@ export function letterMap(pen, scale, found, busy = []) {
     pen.fill();
     pen.stroke();
     if (!known) continue;
-    const size = Math.round(20 * scale);
-    pen.font = `700 ${size}px "Iowan Old Style", Palatino, Georgia, serif`;
+    const size = 19 * scale;
+    pen.font = `700 ${Math.round(size)}px ${LETTERING}`;
     const label = place.name;
     const below = place.z < -400 || place.id === 'kneecap' ? 1 : -1;
-    pen.lineWidth = 4.5 * scale;
-    pen.lineJoin = 'round';
-    pen.strokeStyle = 'rgba(250, 240, 216, 0.9)';
     const half = pen.measureText(label).width / 2;
     const at = clamp(u * scale, half + 8, PORTRAIT.width * scale - half - 8);
     const side = place.z > 400 ? -1 : below;
@@ -206,71 +319,6 @@ export function letterMap(pen, scale, found, busy = []) {
     const drop = [side * 15, side * -15, side * 34, side * -34].map((d) => (v + d) * scale).find((d) => free(around(d)));
     if (drop === undefined) continue;
     boxes.push(around(drop));
-    pen.strokeText(label, at, drop);
-    pen.fillStyle = INK;
-    pen.fillText(label, at, drop);
+    letter(pen, label, at, drop, size, '#5a4250', 'rgba(250, 240, 216, 0.85)');
   }
-}
-
-/** Compass, scale bar and title: the furniture of a proper map. */
-export function furnishMap(pen, scale) {
-  const s = scale;
-  pen.fillStyle = INK;
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  pen.font = `700 ${Math.round(50 * s)}px "Iowan Old Style", Palatino, Georgia, serif`;
-  pen.fillText('The Sleeping Giant', 700 * s, 60 * s);
-  pen.font = `italic ${Math.round(24 * s)}px "Iowan Old Style", Palatino, Georgia, serif`;
-  pen.fillText('and all that is built on her, as surveyed by the night watch', 700 * s, 106 * s);
-  pen.font = `italic ${Math.round(25 * s)}px Georgia, serif`;
-  if ('letterSpacing' in pen) pen.letterSpacing = `${Math.round(13 * s)}px`;
-  pen.fillStyle = 'rgba(48, 30, 44, 0.55)';
-  pen.fillText('THE CLOUD SEA', 720 * s, 1072 * s);
-  if ('letterSpacing' in pen) pen.letterSpacing = '0px';
-  // Clouds, drawn the way old maps draw whales.
-  pen.strokeStyle = 'rgba(48, 30, 44, 0.6)';
-  pen.lineWidth = 2.2 * s;
-  for (const [u, v, k] of [[380, 1070, 1], [1040, 1082, 0.8], [1240, 1056, 1.2], [180, 66, 0.9], [1230, 78, 1.1]]) {
-    pen.beginPath();
-    pen.arc((u - 26 * k) * s, v * s, 13 * k * s, Math.PI * 0.75, Math.PI * 1.75);
-    pen.arc(u * s, (v - 10 * k) * s, 19 * k * s, Math.PI * 1.15, Math.PI * 1.95);
-    pen.arc((u + 27 * k) * s, v * s, 12 * k * s, Math.PI * 1.3, Math.PI * 0.3);
-    pen.closePath();
-    pen.stroke();
-  }
-  pen.save();
-  pen.translate(78 * s, 1066 * s);
-  pen.strokeStyle = INK;
-  pen.fillStyle = INK;
-  pen.lineWidth = 1.6 * s;
-  for (let i = 0; i < 4; i += 1) {
-    pen.rotate(Math.PI / 2);
-    pen.beginPath();
-    pen.moveTo(0, -34 * s);
-    pen.lineTo(6 * s, -6 * s);
-    pen.lineTo(0, 0);
-    pen.closePath();
-    pen.fill();
-    pen.beginPath();
-    pen.moveTo(0, -34 * s);
-    pen.lineTo(-6 * s, -6 * s);
-    pen.lineTo(0, 0);
-    pen.closePath();
-    pen.stroke();
-  }
-  pen.font = `700 ${Math.round(17 * s)}px Georgia, serif`;
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  pen.fillText('N', 0, -46 * s);
-  pen.restore();
-
-  pen.save();
-  pen.translate(146 * s, 1086 * s);
-  pen.fillStyle = INK;
-  pen.font = `italic ${Math.round(15 * s)}px Georgia, serif`;
-  pen.textAlign = 'left';
-  pen.fillText('200 metres', 0, -10 * s);
-  pen.fillRect(0, 0, 160 * s, 4 * s);
-  for (const x of [0, 80, 158.4]) pen.fillRect(x * s, -4 * s, 1.8 * s, 12 * s);
-  pen.restore();
 }

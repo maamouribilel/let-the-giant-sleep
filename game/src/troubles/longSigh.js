@@ -1,6 +1,6 @@
 // The end of the night. With all five troubles settled she gives one long sigh, and anyone waiting on
 // her lips with a sheet raised goes up with it: the sail-bed flies.
-import breath, { setBreath, sigh } from '../giant/breath.js';
+import breath, { setBreath, sigh } from '../giant/herBreath.js';
 
 const LIPS = { x: -458, z: 38 };
 

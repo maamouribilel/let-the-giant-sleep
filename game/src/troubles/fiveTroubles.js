@@ -6,10 +6,10 @@
 //   step(dt, time)       one frame of it
 //   save(), load()       what a saved night has to remember
 import { createWarmMilk } from './warmMilk.js';
-import { createTickle } from './tickle.js';
+import { createTickle } from './tickledNose.js';
 import { createColdFoot } from './coldFoot.js';
 import { createLostSheep } from './lostSheep.js';
-import { createRinging } from './ringing.js';
+import { createRinging } from './ringingEar.js';
 import { createLongSigh } from './longSigh.js';
 
 export function createTroubles(game) {

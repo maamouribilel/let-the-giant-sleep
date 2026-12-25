@@ -42,10 +42,11 @@ export function steepestClimb(ax, az, bx, bz) {
 /** What a metre costs on top for being steep. Over 1.1 the bed is only just climbing: a last resort. */
 const hill = (steep) => (steep > 0.55 ? (steep - 0.55) * 6 : 0) + (steep > 1.1 ? 12 + (steep - 1.1) * 40 : 0);
 
-/** Read the land once it has been surveyed (and again when the cold foot has been covered). */
-export function preparePlanner() {
-  for (let r = 0; r < ROWS; r += 1) {
-    for (let c = 0; c < COLS; c += 1) {
+/** Read the land once it has been surveyed, and again when part of it, `box` on the plan, has changed. */
+export function preparePlanner(box = [MIN_X, MIN_Z, -MIN_X, -MIN_Z]) {
+  const [c0, r0, c1, r1] = box.map((v, i) => Math.round((v - (i % 2 ? MIN_Z : MIN_X)) / CELL) + (i < 2 ? -3 : 3));
+  for (let r = Math.max(0, r0); r < Math.min(ROWS, r1); r += 1) {
+    for (let c = Math.max(0, c0); c < Math.min(COLS, c1); c += 1) {
       const k = r * COLS + c;
       const x = MIN_X + c * CELL;
       const z = MIN_Z + r * CELL;

@@ -1,23 +1,28 @@
 // One night's play. Holds who is where and how they are getting about, asks every part of the world
 // for its step, and decides what the E key means at this moment.
+import { createStir, MOONS, REACH_COSTS, RESTLESS } from '../giant/noiseStirsHer.js';
+import breath, { stepBreath } from '../giant/herBreath.js';
+import { createThreeWays, WAYS } from '../route/threeWays.js';
+import { priceOfAWay, secondsFor } from '../route/priceOfAWay.js';
+import { createRide, planRide } from '../route/rideHerHand.js';
+import { createNightPost } from '../errands/nightPost.js';
+import { createLostButtons } from '../finds/lostButtons.js';
+import { createBedpostLamps } from '../finds/bedpostLamps.js';
+import { createTroubles } from '../troubles/fiveTroubles.js';
+import { clamp, lerp, roundedBoxDistance, smoothstep } from '../util/math.js';
 import * as THREE from 'three';
-import breath, { stepBreath } from '../giant/breath.js';
 import { BED } from '../giant/anatomy.js';
-import { createStir, RESTLESS } from '../giant/stir.js';
+import { createHerHand } from '../giant/herHand.js';
+import * as planner from '../route/planner.js';
+import { createTrail } from '../route/trail.js';
 import { createSailbed } from '../actors/sailbed.js';
 import { createWarden } from '../actors/warden.js';
 import { createVillagers } from '../actors/villagers.js';
-import { createLostButtons } from '../finds/lostButtons.js';
-import { createBedpostLamps } from '../finds/bedpostLamps.js';
-import { createNightPost } from '../errands/nightPost.js';
-import { createNavigator } from '../route/navigator.js';
-import { preparePlanner } from '../route/planner.js';
-import { createTroubles } from '../troubles/index.js';
-import { clamp, lerp, roundedBoxDistance, smoothstep } from '../util/math.js';
-import { heightAt, surfaceAt } from '../world/land.js';
+import { armUnderfoot, heightAt, surfaceAt } from '../world/land.js';
 import { CHARM_NAMES } from '../world/cotMobile.js';
 import { floorAt, PLACES } from '../world/landmarks.js';
 import { createMotes } from '../world/motes.js';
+import { buttonMaker } from '../props/buttons.js';
 import { saveNight } from './savedNight.js';
 
 export const START = { x: 12, z: 436, heading: -Math.PI / 2 };
@@ -27,7 +32,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   const { scene } = world;
   const game = {
     world, input, chase, sound, hud, night,
-    /** foot, bed, thrown, lift, fly or still. */
+    /** foot, bed, leap, thrown, carried, lift, fly or still. */
     mode: 'foot',
     /** Where the player is, however they are travelling. */
     at: { x: 0, y: 0, z: 0, heading: 0, speed: 0 },
@@ -41,12 +46,25 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     motes: createMotes(scene),
     villagers: createVillagers(scene),
     pin: null,
+    props: { button: buttonMaker(scene) },
   };
   const { pim, bed, stir } = game;
   /** Fit the bed with whatever has been earned so far. */
   bed.trim = () => bed.model.trimmings.show(bed.gear, game.post.delivered().map((letter) => letter.color));
-  preparePlanner();
-  game.nav = createNavigator(scene);
+  planner.preparePlanner();
+  game.hand = createHerHand(game);
+  const { hand } = game;
+  /** On the bed, or near enough to it to be about to climb on. */
+  const riding = () => game.mode !== 'foot' || Math.hypot(bed.x - pim.x, bed.z - pim.z) < 30;
+  game.nav = createThreeWays({
+    trail: createTrail(scene),
+    planner,
+    rideTo: (x, z, goal) => planRide(x, z, goal, { hand, plan: (...ends) => planner.planRoute(...ends, true), secondsOf: (points) => secondsFor(points, { riding: riding(), surfaceAt }) }),
+    priceOf: (route) => priceOfAWay(route, { stir, riding: riding(), hand, surfaceAt }),
+  });
+  game.ride = createRide(game);
+  /** Told of every part of the map that is no longer as it was: the page paints those again. */
+  game.onMapMoved = () => {};
   game.buttons = createLostButtons(game);
   game.posts = createBedpostLamps(game);
   game.post = createNightPost(game);
@@ -54,11 +72,14 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   let time = 0;
   let flight = null;
+  let leap = null;
   let falling = 0;
   let floatDown = null;
   let sinceSave = 0;
   let shiver = 0;
   let sinceBreathHint = 0;
+  let ridingAs = 'foot';
+  let remap = 0;
   const seat = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), motion: { x: 0, z: 0 }, sail: 0, lean: 0, roll: 0, look: 0 };
 
   // ---- things the troubles and finds ask of the game ----
@@ -87,6 +108,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     const count = night.settled.size;
     world.evening.settle(count);
     stir.level = 0;
+    night.moons = Math.min(MOONS, night.moons + 1);
     sound.play('settled', { step: count });
     hud.banner(`${trouble.title}, settled`, line, 'settled', count);
     hud.toast(`The ${CHARM_NAMES[id]} lights up on her mobile`);
@@ -112,6 +134,15 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     chase.pitch = 0.3;
   };
 
+  /** A leap of a second or two, on foot or with the bed, up onto something or down off it. `bedToo`: it hops along behind. */
+  game.leapTo = (x, z, bedToo = false) => {
+    const mine = game.mode === 'bed' ? bed : pim;
+    const far = Math.hypot(x - mine.x, z - mine.z);
+    leap = { mine, bedToo: bedToo && mine === pim, back: game.mode, ax: mine.x, ay: mine.y, az: mine.z, bx: x, bz: z, t: 0, seconds: 0.7 + far / 90, peak: 5 + far * 0.12 };
+    game.mode = 'leap';
+    sound.play('boing');
+  };
+
   game.hold = (on) => {
     game.held = on;
   };
@@ -131,6 +162,13 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     hud.ending(night, { buttons: game.buttons.items.length, places: PLACES.length, letters: [game.post.delivered().length, game.post.letters.length] });
   };
 
+  /** If the bed is still coming down out of the sky, let it be down. */
+  game.settleBed = () => {
+    if (!floatDown) return;
+    floatDown = null;
+    bed.placeAt(bed.x, bed.z, bed.heading);
+  };
+
   function mount() {
     game.mode = 'bed';
     pim.vx = 0;
@@ -146,9 +184,9 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   }
 
   /** Whistle: the bed comes down out of the sky on its sheet, beside you. */
-  function whistle() {
+  function whistle(unasked = false) {
     if (game.mode !== 'foot') return;
-    sound.play('whistle');
+    if (!unasked) sound.play('whistle');
     if (Math.hypot(bed.x - pim.x, bed.z - pim.z) < 9 || pim.y > heightAt(pim.x, pim.z) + 20) return;
     let best = null;
     for (let i = 0; i < 12; i += 1) {
@@ -164,23 +202,109 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     floatDown = { t: 0 };
   }
 
-  /** She turns over. Everyone finds out about it at once. */
-  function turnOver() {
+  /**
+   * She has had enough: her free hand lets go of the land and comes for the itch. It costs her some of her
+   * moons, and with too few of them left she turns right over instead.
+   */
+  game.reach = (cost = REACH_COSTS, rest = undefined) => {
+    if (night.moons < cost) {
+      turnOver();
+      return;
+    }
+    if (!hand.reach(rest)) return;
     night.wakings += 1;
+    night.moons -= cost;
+    chase.shake = 1;
+    game.nav.reprice();
+    sound.play('reach');
+    if (hand.carries(pim) || (game.mode === 'bed' && hand.carries(bed))) {
+      ridingAs = game.mode;
+      game.mode = 'carried';
+      if (!night.told.carried) {
+        night.told.carried = true;
+        game.say('', 'You are on the back of her hand, and it is taking you with it. Hold on!');
+      }
+    } else if (!night.told.reach) {
+      night.told.reach = true;
+      game.say('', `She itches ${hand.going.itches}! Her hand will come down where the red one is, and stay there.`);
+    }
+  };
+
+  /** No moons left: she turns right over, and everything that was on her starts again from Palmstead. */
+  function turnOver() {
+    night.turns += 1;
+    night.moons = 2;
+    stir.level = 12;
+    chase.shake = 2;
+    sound.play('reach');
+    sound.play('handFalls');
+    for (const t of game.troubles.five) t.shaken?.(9);
+    bed.placeAt(START.x, START.z, START.heading);
+    if (game.mode === 'bed') game.mode = 'foot';
+    pim.y = Math.max(pim.y, heightAt(pim.x, pim.z));
+    game.throwTo(START.x + 8, START.z - 9, 5.4, 150);
+    hud.banner('She turned right over', 'Too few moons left. Everyone on her is back at Palmstead.', 'warning');
+  }
+
+  /** Down it comes. Whatever was on the ground there is somewhere else now, and so are the roads. */
+  function handLands() {
     chase.shake = 1.5;
-    sound.play('turnOver');
-    hud.banner('She turned over!', 'Bare skin feels every wheel. Keep to felt and quilt, slow down, or hum.', 'warning');
-    for (const t of game.troubles.five) t.shaken?.();
-    if (game.mode === 'bed') {
-      bed.vy = 15;
+    stir.level = 6;
+    sound.play('handFalls');
+    const [px, pz] = [hand.rest.wrist[0], hand.rest.wrist[1]];
+    for (const [dx, dz] of [[0, 0], [40, 24], [-30, 30], [46, -26], [90, 0]]) game.motes.burst(px + dx, heightAt(px + dx, pz + dz) + 2, pz + dz, '#fff1dc', 26, 13);
+    const near = Math.hypot(px - game.at.x, pz - game.at.z) < 170;
+    for (const t of game.troubles.five) t.shaken?.(game.mode === 'carried' ? 0.6 : near ? 1 : 0.3);
+    if (game.mode === 'carried') {
+      game.mode = ridingAs;
+      const mine = ridingAs === 'bed' ? bed : pim;
+      mine.placeAt(mine.x, mine.z, mine.heading);
+      game.ride.landed();
+    } else if ((game.mode === 'foot' || game.mode === 'bed') && armUnderfoot(game.at.x, game.at.z) > 3) {
+      const [x, z] = hand.clearOf(game.at.x, game.at.z);
+      const riding = game.mode === 'bed';
+      game.throwTo(x, z, 1.7, 24);
+      if (riding) bed.placeAt(x + 5, z + 5, bed.heading);
+      game.say('', 'Her hand came down right on top of you, and flicked you off again.');
+    } else if (game.mode === 'bed') {
+      bed.vy = 9;
       bed.grounded = false;
-      bed.speed *= 0.4;
-      bed.vx *= 0.4;
-      bed.vz *= 0.4;
     } else if (game.mode === 'foot') {
-      pim.vy = 12;
+      pim.vy = 7;
       pim.grounded = false;
     }
+    if (!hand.carries(bed) && game.mode !== 'bed' && armUnderfoot(bed.x, bed.z) > 3) bed.placeAt(...hand.clearOf(bed.x, bed.z), bed.heading);
+    else if (hand.carries(bed) && game.mode !== 'bed') bed.placeAt(bed.x, bed.z, bed.heading);
+    hand.riders = [];
+    remap = 3;
+  }
+
+  /** The map after her: roads, planner and paper, one a frame, so that nobody sees the ink dry. */
+  function redrawMap() {
+    remap -= 1;
+    if (remap === 2) for (const box of hand.changed) planner.preparePlanner(box);
+    else if (remap === 1) {
+      if (game.nav.goal) game.nav.plan(game.at.x, game.at.z);
+      hud.banner('The map has moved', `Her hand lies ${hand.rest.on} now. ${hand.rest.shuts[0].toUpperCase()}${hand.rest.shuts.slice(1)} is shut.`, 'hand');
+    } else {
+      game.onMapMoved(hand.changed);
+      hand.changed = [];
+      game.autosave();
+    }
+  }
+
+  /** The warden's bell. On the back of her hand it asks for a ride; anywhere else she itches where you are looking. */
+  function ringBell() {
+    if (hand.going || (game.mode !== 'foot' && game.mode !== 'bed')) return;
+    if (game.ride.aboard()) {
+      game.ride.ring();
+      return;
+    }
+    hand.itch.x = game.at.x + Math.sin(chase.yaw) * 130;
+    hand.itch.z = game.at.z + Math.cos(chase.yaw) * 130;
+    stir.jolt(36);
+    sound.play('bell');
+    game.motes.burst(game.at.x, game.at.y + 2.4, game.at.z, '#ffd27a', 12, 5);
   }
 
   // ---- what E means right now ----
@@ -191,6 +315,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       if (!night.settled.has(trouble.id)) yield* trouble.offers();
     }
     yield* game.posts.offers();
+    yield* game.ride.offers();
     if (game.mode === 'foot') {
       if (!floatDown) yield { x: bed.x, z: bed.z, r: 3.6, from: 'foot', label: 'Climb onto the sail-bed', act: mount };
       for (const who of game.villagers.people) {
@@ -331,6 +456,35 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       night.metres += speed * dt;
       Object.assign(game.at, { x: pim.x, y: pim.y, z: pim.z, heading: pim.heading, speed });
       if (!floatDown) bed.rest(dt);
+    } else if (game.mode === 'leap') {
+      const { mine, back, ax, ay, az, bx, bz, seconds, peak } = leap;
+      leap.t = Math.min(1, leap.t + dt / seconds);
+      const { t } = leap;
+      const x = lerp(ax, bx, t);
+      const z = lerp(az, bz, t);
+      const y = Math.max(lerp(ay, heightAt(bx, bz), t) + 4 * peak * t * (1 - t), heightAt(x, z) + 0.2);
+      Object.assign(mine, { x, y, z, heading: Math.atan2(bx - ax, bz - az), grounded: false });
+      if (mine === pim) Object.assign(pim, { vx: (bx - ax) / seconds, vz: (bz - az) / seconds, airTime: 0.4 + t });
+      Object.assign(game.at, { x, y, z, heading: mine.heading, speed: 0 });
+      if (t >= 1) {
+        game.mode = back;
+        mine.placeAt(bx, bz, mine.heading);
+        chase.shake = Math.max(chase.shake, 0.35);
+        sound.play('thud');
+        game.motes.burst(bx, y, bz, '#fff1dc', 12, 4);
+        if (leap.bedToo) whistle(true);
+        leap = null;
+      }
+    } else if (game.mode === 'carried') {
+      const mine = ridingAs === 'bed' ? bed : pim;
+      mine.speed = 0;
+      // The sheet goes up for the trip, so that everybody can see who is coming.
+      bed.sail = hand.carries(bed) ? 1 : bed.sail;
+      bed.fill = 0.7;
+      pim.vx = 0;
+      pim.vz = 0;
+      pim.grounded = true;
+      Object.assign(game.at, { x: mine.x, y: mine.y, z: mine.z, heading: mine.heading, speed: 0 });
     } else if (game.mode === 'lift') {
       Object.assign(game.at, { x: pim.x, y: pim.y, z: pim.z, heading: pim.heading, speed: 0 });
     }
@@ -359,8 +513,11 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     const rolling = game.mode === 'bed';
     const surface = surfaceAt(game.at.x, game.at.z);
     const grounded = rolling ? bed.grounded : game.mode === 'foot' && pim.grounded;
-    if (stir.step(dt, { surface, speed: Math.abs(game.at.speed), rolling, grounded, tiptoe: pim.tiptoe && !rolling, humming: game.humming })) turnOver();
-    if (stir.level > RESTLESS) {
+    stir.moons = night.moons;
+    if (!hand.going && stir.step(dt, { surface, speed: Math.abs(game.at.speed), rolling, grounded, tiptoe: pim.tiptoe && !rolling, humming: game.humming })) game.reach();
+    hand.itch.at(game.at.x, game.at.z, 1 - Math.exp(-stir.noise * 1.6 * dt));
+    if (hand.step(dt, time, stir.level) === 'lands') handLands();
+    if (stir.level > RESTLESS && !hand.going) {
       shiver -= dt;
       if (shiver <= 0) {
         shiver = 2.6;
@@ -368,7 +525,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
         sound.play('mumble');
         if (!night.told.restless) {
           night.told.restless = true;
-          game.say('', 'She is stirring! Get off her bare skin, go slower, or stop and hum (hold F).');
+          game.say('', 'She itches! Get off her bare skin, or stop and hum (hold F), or her hand will come down where the red one is.');
         }
       }
     }
@@ -391,8 +548,10 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     game.villagers.step(dt, time, game.at.x, game.at.z);
 
     if (input.take('whistle')) whistle();
-    const wish = input.take('quietWay') ? false : input.take('quickWay') ? true : input.take('route') ? !game.nav.preferQuick : null;
-    if (wish !== null) {
+    if (input.take('bell')) ringBell();
+    if (remap > 0) redrawMap();
+    const wish = WAYS.find((way) => input.take(way)) ?? (input.take('route') ? game.nav.next() : null);
+    if (wish) {
       game.nav.choose(wish);
       sound.play('tick');
     }
@@ -410,7 +569,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
     // Pose, then look.
     bed.pose(dt, time, smoothstep(1.6, 3.4, world.evening.position));
-    if (game.mode === 'bed' || game.mode === 'fly' || (game.held && game.mode === 'bed')) {
+    if (game.mode === 'bed' || game.mode === 'fly' || (game.mode === 'carried' && ridingAs === 'bed') || (game.mode === 'leap' && leap.back === 'bed')) {
       bed.seat(seat);
       seat.motion.x = bed.vx;
       seat.motion.z = bed.vz;
@@ -423,8 +582,9 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       pim.z = bed.z;
       pim.pose(dt, time, seat);
     } else pim.pose(dt, time);
-    const shotMode = { thrown: 'air', still: 'foot' }[game.mode] ?? game.mode;
-    chase.step(dt, { ...game.at, mode: shotMode }, input.takeLook());
+    const shotMode = { thrown: 'air', leap: leap?.back, still: 'foot' }[game.mode] ?? game.mode;
+    const toward = hand.going ? Math.atan2(hand.going.wrist[0] - game.at.x, hand.going.wrist[1] - game.at.z) : 0;
+    chase.step(dt, { ...game.at, mode: shotMode, toward }, input.takeLook());
     game.motes.step(dt, game.at, viewHeight);
     world.step(dt, { focus: game.at, camera: chase.eye, night });
     game.fade = falling > 0 ? 1 - smoothstep(0.25, 0.65, falling) + smoothstep(0.85, 1.45, falling) : 1;
@@ -459,6 +619,9 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   /** Put everything where a saved night left it, or at the start of a new one. */
   game.begin = (saved) => {
+    const moved = hand.lie(night.hand);
+    for (const box of moved) planner.preparePlanner(box);
+    if (moved.length > 0) game.onMapMoved(moved);
     if (saved) {
       const { where, troubles } = saved;
       for (const t of game.troubles.five) t.load(troubles?.[t.id]);

@@ -1,7 +1,7 @@
 // Trouble two: a dandelion has gone to seed under her nose. Shake it three times, but only while she
 // breathes out, so the seeds blow clear. Shake it on the way in and she sneezes, with you aboard.
 import * as THREE from 'three';
-import breath, { sigh } from '../giant/breath.js';
+import breath, { sigh } from '../giant/herBreath.js';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { ball, bar, box, piece, stitch } from '../render/shapes.js';
 import { damp } from '../util/math.js';

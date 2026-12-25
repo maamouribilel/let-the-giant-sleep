@@ -100,6 +100,10 @@ export function createGrass(scene, paint) {
   scene.add(mesh);
   return {
     mesh,
+    /** The land has changed: read its heights again. */
+    regrow() {
+      heightMap.needsUpdate = true;
+    },
     step(focus) {
       centre.value.set(focus.x, focus.z);
     },

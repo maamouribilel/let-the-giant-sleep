@@ -3,15 +3,14 @@
 // bed. Every hill in the world is one of the parts below, so the map of the island is a portrait of
 // her. Metres throughout; y is up, +z is south.
 import { clamp, layeredNoise, lerp, roundedBoxDistance, smoothMax, smoothstep, valueNoise } from '../util/math.js';
+import { bump, chainHeight, dome, limb, OUTSIDE, swell, welt } from './forms.js';
 
 /** The bed she lies on: a rounded slab of meadow, with a sea of cloud past its edge. */
 export const BED = { halfX: 790, halfZ: 480, corner: 90 };
 export const HEAD = { x: -565, z: 0 };
 /** The top of her head, where every lock of hair starts from. */
 export const CROWN = { x: -648, z: 0 };
-export const MOUTH = { x: -474, z: 0 };
 export const NOSTRIL = { x: -494, z: 0 };
-export const CHEST = { x: -175, z: 0, rx: 195, rz: 170 };
 export const NAVEL = { x: -38, z: 14, radius: 27 };
 export const EAR = { x: -556, z: 136, radius: 37 };
 export const KNEECAP = { x: 275, z: -100 };
@@ -20,55 +19,9 @@ export const COLD_FOOT = { x: 588, z: 100 };
 /** One patch of the quilt is this many metres across. */
 export const PATCH = 44;
 
-const OUTSIDE = -60;
-
-/** The rounded cross-section every part shares: 1 at the middle, 0 at the rim, falling away beyond it. */
-function swell(q, power) {
-  return q >= 0 ? q ** power : -Math.min(1.5, (-q) ** power);
-}
-
-function dome(x, z, cx, cz, rx, rz, height, power = 0.55) {
-  const u = (x - cx) / rx;
-  const v = (z - cz) / rz;
-  const q = 1 - u * u - v * v;
-  return q < -2.2 ? OUTSIDE : height * swell(q, power);
-}
-
-/** A tapering limb from joint a to joint b, each joint [x, z, radius, height]. `grow` pads the radius (cloth over it). */
-function limb(x, z, a, b, grow = 0, power = 0.55) {
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  const t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
-  const px = x - a[0] - dx * t;
-  const pz = z - a[1] - dz * t;
-  const r = lerp(a[2], b[2], t) + grow;
-  const q = 1 - (px * px + pz * pz) / (r * r);
-  return q < -2.2 ? OUTSIDE : lerp(a[3], b[3], t) * swell(q, power);
-}
-
-/** A soft bump or dent added onto whatever is there. */
-function bump(x, z, cx, cz, rx, rz, height) {
-  const u = (x - cx) / rx;
-  const v = (z - cz) / rz;
-  const d = u * u + v * v;
-  return d > 7 ? 0 : height * Math.exp(-d * 1.6);
-}
-
-/** A bump stretched along a segment: ridges, lips, collarbones, brows. */
-function welt(x, z, ax, az, bx, bz, radius, heightA, heightB = heightA) {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
-  const px = x - ax - dx * t;
-  const pz = z - az - dz * t;
-  const d = (px * px + pz * pz) / (radius * radius);
-  return d > 7 ? 0 : lerp(heightA, heightB, t) * Math.exp(-d * 1.6);
-}
-
 // ---- the limbs, joint by joint: [x, z, radius, height] ----
 
 const SOUTH_ARM = [[-325, 160, 50, 42], [-222, 335, 40, 37], [-70, 398, 29, 24], [10, 412, 34, 22]];
-const NORTH_ARM = [[-325, -160, 52, 44], [-232, -292, 42, 40], [-112, -132, 30, 50]];
 const SOUTH_LEG = [[110, 66, 62, 47], [330, 84, 51, 45], [562, 94, 39, 34]];
 const NORTH_LEG = [[108, -64, 66, 49], [275, -100, 50, 128], [424, -94, 40, 26]];
 
@@ -83,19 +36,7 @@ const FINGERS = [
   [[70, 442, 10, 18], [148, 450, 8, 20]],
 ];
 const THUMB = [[2, 378, 14, 22], [66, 326, 11, 21]];
-const RESTING_FINGERS = [
-  [[-66, -118, 10, 52], [-14, -92, 8, 55]],
-  [[-62, -100, 10, 54], [-4, -72, 8, 57]],
-  [[-68, -82, 10, 54], [-12, -52, 8, 58]],
-  [[-80, -68, 9, 53], [-34, -36, 7, 59]],
-];
 const TOES = [[604, 66, 17, 92], [607, 92, 11, 85], [605, 112, 10, 77], [601, 130, 9.5, 68], [595, 146, 9, 58]];
-
-function chainHeight(x, z, joints, grow = 0) {
-  let h = OUTSIDE;
-  for (let i = 0; i + 1 < joints.length; i += 1) h = smoothMax(h, limb(x, z, joints[i], joints[i + 1], grow), 14);
-  return h;
-}
 
 /** The mattress: a meadow of low rumples, higher and more folded toward the foot of the bed. */
 function mattressHeight(x, z) {
@@ -230,14 +171,14 @@ function bearHeight(x, z) {
 }
 
 /** Her nightshirt: a V at the collar, sleeves to just above the elbow. */
-function shirtAmount(x, z) {
+export function shirtAmount(x, z) {
   const az = Math.abs(z);
   const collar = -306 - Math.min(az, 74) * 0.92;
   return smoothstep(collar - 1.5, collar + 1.5, x) * Math.max(smoothstep(176, 172, az), sleeveAmount(x, z));
 }
 
 /** Her short sleeves, which end above the elbow: 0 to 1. */
-function sleeveAmount(x, z) {
+export function sleeveAmount(x, z) {
   return smoothstep(148, 144, Math.hypot(x + 325, Math.abs(z) - 150));
 }
 
@@ -280,6 +221,7 @@ function patchPuff(x, z) {
 /**
  * The land at one point. Fills `out` with the height and with how much of each surface shows there
  * (each 0 to 1): quilt, skin, shirt, hair, pillow, plush, sheet (the turned-down fold), slipped, blush, lash.
+ * Her free arm is not in it: that one moves, and lies on top (sevenHandRests.js, armAsLand.js).
  */
 export function shapeLand(x, z, out) {
   const ground = mattressHeight(x, z);
@@ -359,20 +301,6 @@ export function shapeLand(x, z, out) {
     quilt = covered;
     skin *= 1 - covered;
     shirt *= 1 - covered;
-  }
-
-  // The other arm lies on top of the quilt, its hand on her belly.
-  if (x > -400 && x < 40 && z < 0) {
-    let arm = chainHeight(x, z, NORTH_ARM);
-    arm = smoothMax(arm, dome(x, z, -86, -98, 33, 30, 54, 0.45), 8);
-    for (const finger of RESTING_FINGERS) arm = smoothMax(arm, chainHeight(x, z, finger), 4);
-    const bare = smoothstep(-1.5, 1.5, arm - h);
-    const sleeve = Math.min(shirtAmount(x, z), sleeveAmount(x, z)) * bare;
-    h = smoothMax(h, arm + sleeve * 2, 6);
-    skin = Math.max(skin, bare);
-    shirt = Math.max(shirt, sleeve);
-    quilt *= 1 - bare;
-    sheet *= 1 - bare;
   }
 
   const bear = bearHeight(x, z);

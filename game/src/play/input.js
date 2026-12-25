@@ -10,7 +10,7 @@ const HELD = {
   hum: ['KeyF'],
 };
 const PRESSED = {
-  KeyE: 'use', Enter: 'use', Space: 'jump', KeyM: 'map', Tab: 'map', KeyQ: 'whistle', Escape: 'pause', KeyP: 'pause', KeyN: 'sound', KeyR: 'route', Digit1: 'quietWay', Digit2: 'quickWay', ShiftLeft: 'hop', ShiftRight: 'hop',
+  KeyE: 'use', Enter: 'use', Space: 'jump', KeyM: 'map', Tab: 'map', KeyL: 'logbook', KeyQ: 'whistle', KeyB: 'bell', Escape: 'pause', KeyP: 'pause', KeyN: 'sound', KeyR: 'route', Digit1: 'quiet', Digit2: 'quick', Digit3: 'ride', ShiftLeft: 'hop', ShiftRight: 'hop',
 };
 
 export function createInput(canvas) {

@@ -51,6 +51,11 @@ function tableTexture(data) {
   return texture;
 }
 
+/** The land has changed: send the shares of each surface to the graphics card again. */
+export function repaintGround(paint) {
+  for (const key of ['uSharesA', 'uSharesB', 'uSharesC']) paint[key].value.needsUpdate = true;
+}
+
 /** Uniforms for PAINT_GLSL. Built after the survey, when the surface shares are known. */
 export function paintUniforms() {
   const shares = (data) => {

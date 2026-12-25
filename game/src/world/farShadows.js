@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { air } from '../render/dress.js';
 import { clamp } from '../util/math.js';
-import land, { GRID, heightAtRest } from './land.js';
+import land, { GRID, gridBox, heightAtRest } from './land.js';
 import { HOURS } from './evening.js';
 
 const STEP = 5;
@@ -55,13 +55,47 @@ function openSkyAt(k, x, z) {
   return clamp(1 - shut / 7, 0, 1);
 }
 
-function bakeRows(channel, dir, from, to) {
+function bakeRows(channel, dir, from, to, left = 0, right = cols) {
   for (let r = from; r < to; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
+    for (let c = left; c < right; c += 1) {
       const k = r * cols + c;
       texels[k * 4 + channel] = sunlightAt(k, minX + c * cell, minZ + r * cell, dir) * 255;
     }
   }
+}
+
+/** Patches of land that have changed and wait for new light: { c0, c1, r, r1 }, `r` the next row to do. */
+const waiting = [];
+/** How far a hill as high as her arm throws its shadow when the light is low. */
+const THROW = 190;
+/** Milliseconds a frame may spend on it. */
+const ALLOWANCE = 5;
+
+/** Part of the land has changed: its light, and the shadows round about, are worked out again over the next second or so. */
+export function reshade(box) {
+  const [c0, r0, c1, r1] = gridBox([box[0] - THROW, box[1] - THROW, box[2] + THROW, box[3] + THROW]);
+  waiting.push({ c0, c1: c1 + 1, r: r0, r1: r1 + 1 });
+}
+
+function bakePatches(allowance) {
+  const until = performance.now() + allowance;
+  while (waiting.length > 0) {
+    const patch = waiting[0];
+    bakeRows(0, HOURS[state.hour].light, patch.r, patch.r + 1, patch.c0, patch.c1);
+    bakeRows(1, HOURS[state.hour + 1].light, patch.r, patch.r + 1, patch.c0, patch.c1);
+    for (let c = patch.c0; c < patch.c1; c += 1) texels[(patch.r * cols + c) * 4 + 2] = openSkyAt(patch.r * cols + c, minX + c * cell, minZ + patch.r * cell) * 255;
+    patch.r += 1;
+    if (patch.r >= patch.r1) waiting.shift();
+    if (performance.now() > until) return waiting.length === 0;
+  }
+  return true;
+}
+
+/** Work out everything that waits, now: for a page that has only just opened. */
+export function finishShading() {
+  if (waiting.length === 0) return;
+  bakePatches(1e9);
+  texture.needsUpdate = true;
 }
 
 const state = { hour: 0, nextRow: rows };
@@ -101,5 +135,6 @@ export function followEvening(position) {
     air.uSunBlend.value = 0;
     return;
   }
+  if (waiting.length > 0 && bakePatches(ALLOWANCE)) texture.needsUpdate = true;
   air.uSunBlend.value = clamp(position - state.hour, 0, 1);
 }

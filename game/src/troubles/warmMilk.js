@@ -1,7 +1,7 @@
 // Trouble one: she has not had her warm milk. Load a churn at Elbow Dairy and bring it up to her
 // lips without slopping it out: corners, bumps and hard stops all cost you some.
 import * as THREE from 'three';
-import breath from '../giant/breath.js';
+import breath from '../giant/herBreath.js';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { lathe, piece, ring, stitch, tube } from '../render/shapes.js';
 import { clamp, damp } from '../util/math.js';
@@ -106,7 +106,8 @@ export function createWarmMilk(game) {
       if (events.crashed) spill(8 + events.crashed * 0.9);
       if (events.jolt > 0.16) spill((events.jolt - 0.16) * 9);
     },
-    shaken() { spill(35); },
+    /** `much` is 1 for a good jolt: her hand coming down close by. */
+    shaken(much) { spill(30 * much); },
     get breathing() { return breath.phase; },
     save: () => ({ level }),
     load(saved) { level = saved?.level ?? 0; },

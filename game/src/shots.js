@@ -1,11 +1,12 @@
 // The four pictures the game is shown by, each a real moment of play set up from ?shot=<name>:
 // the same world, the same rules and the same interface, started from a fixed spot, breath and hour.
 // tools/capture.mjs takes them.
-import { setBreath } from './giant/breath.js';
+import { setBreath } from './giant/herBreath.js';
+import { restById } from './giant/sevenHandRests.js';
 
 const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;
-const TAUGHT = { mount: true, pedal: true, sail: true, routes: true, hum: true, whistle: true, fly: true };
+const TAUGHT = { mount: true, pedal: true, sail: true, routes: true, hum: true, whistle: true, fly: true, reach: true, carried: true };
 
 /** A night already under way: what is settled and found, and which trouble is on the card. */
 const night = (tracked, settled, found, buttons, more = {}) => () => ({
@@ -31,23 +32,60 @@ function ride(game, { x, z, heading, speed, up = 0 }) {
   game.nav.plan(x, z);
 }
 
+/** Put Pim down on foot, standing. */
+function stand(game, { x, z, heading }) {
+  game.pim.placeAt(x, z, heading);
+  game.mode = 'foot';
+  game.nav.plan(x, z);
+}
+
 /** Half way through the night post, with a letter still in the satchel. */
 const POST = { nan: 'delivered', spy: 'delivered', pip: 'carried', curd: 'delivered' };
 
 export const SCENES = {
-  // Off the top of her knee with a churn of warm milk aboard: the whole of her ahead, asleep under the
-  // mobile, and the lights of the quiet way running down the quilt toward her lips.
+  // On foot on the Knee Road with a churn of warm milk on the bed. She has just had enough: her hand is up in
+  // the air, red stitches show where it will come down, and that is right across the quick way to her lips.
   cover: {
-    night: night('milk', [], ['palmstead', 'dairy', 'kneecap', 'tarn', 'pinwood', 'heartbeat'], 9, { post: POST }),
-    pose({ game, chase }) {
-      setBreath(0.68);
+    night: night('milk', ['tickle'], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn'], 9, { post: POST }),
+    pose({ game, chase, hud }) {
+      setBreath(0.12);
       game.troubles.byId.milk.load({ level: 92 });
-      ride(game, { x: 140, z: -30, heading: WEST, speed: 13, up: 38 });
-      press('Space');
-      chase.cut(WEST + 0.3, 0.14);
-      chase.zoom = 0.8;
-      chase.idle = 0;
-      return 40;
+      const yaw = -86 * (Math.PI / 180);
+      stand(game, { x: 226, z: -91, heading: yaw + 0.3 });
+      game.bed.placeAt(226 + Math.sin(yaw) * 2.4 - Math.cos(yaw) * 4.7, -91 + Math.cos(yaw) * 2.4 + Math.sin(yaw) * 4.7, yaw + 0.5);
+      chase.cut(yaw, 0.02);
+      hud.headline(60);
+      Object.assign(game.hand.itch, { x: 20, z: -60 });
+      game.stir.jolt(100);
+      return 150;
+    },
+  },
+  // The same fork with her hand still asleep on her belly, and three ways to her lips.
+  calm: {
+    night: night('milk', ['tickle'], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn'], 9, { post: POST }),
+    pose({ game, chase, hud }) {
+      setBreath(0.12);
+      game.troubles.byId.milk.load({ level: 92 });
+      const yaw = -86 * (Math.PI / 180);
+      stand(game, { x: 226, z: -91, heading: yaw + 0.3 });
+      game.bed.placeAt(226 + Math.sin(yaw) * 2.4 - Math.cos(yaw) * 4.7, -91 + Math.cos(yaw) * 2.4 + Math.sin(yaw) * 4.7, yaw + 0.5);
+      chase.cut(yaw, 0.02);
+      hud.headline(60);
+      return 60;
+    },
+  },
+  // Her hand has come down across her middle and the Belly is shut: four fingers over the road, and Pim beside
+  // them, about to climb on.
+  moved: {
+    night: night('milk', ['tickle', 'foot'], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'toes'], 11, { post: POST, moons: 4 }),
+    pose({ game, chase }) {
+      setBreath(0.12);
+      game.troubles.byId.milk.load({ level: 92 });
+      stand(game, { x: -60, z: 230, heading: -2.5 });
+      game.bed.placeAt(-68, 233, -2.2);
+      game.reach(1, restById('middle'));
+      chase.cut(-160 * (Math.PI / 180), 0.2);
+      return 440;
     },
   },
   // The paper map: a portrait of her, five troubles, two ways from her lips to her cold foot, and the logbook.

@@ -1,7 +1,6 @@
 // Every sound in the game is made here, from noise and simple tones: her breath, the wheels, the
 // crickets, and one short recipe for each thing that happens. Nothing is loaded.
-import breath from '../giant/breath.js';
-import { MOUTH } from '../giant/anatomy.js';
+import breath, { MOUTH } from '../giant/herBreath.js';
 import { clamp, smoothstep } from '../util/math.js';
 import { surfaceAt } from '../world/land.js';
 import { createLullaby } from './lullaby.js';
@@ -168,7 +167,9 @@ export function createSound() {
     place: (o) => chime(o, [523, 784], 0.14, 0.1),
     settled: (o, { step }) => chime(o, [349, 440, 523, 698, 880, 1046].slice(0, 3 + Math.min(step, 3)), 0.17, 0.2),
     mumble: (o) => { tone(o, { from: 92, to: 74, time: 0.8, level: 0.34, type: 'triangle', attack: 0.15, wobble: 3 }); puff(o, { from: 240, to: 180, time: 0.8, level: 0.3, attack: 0.2, q: 2 }); },
-    turnOver: (o) => { tone(o, { from: 70, to: 30, time: 2.2, level: 0.75, attack: 0.1 }); puff(o, { from: 200, to: 90, time: 2.4, level: 0.8, attack: 0.3, type: 'lowpass' }); tone(o, { from: 150, to: 96, time: 1.3, level: 0.3, type: 'sawtooth', attack: 0.2, wobble: 3 }); },
+reach: (o) => { tone(o, { from: 74, to: 48, time: 2.4, level: 0.4, attack: 0.5, wobble: 3 }); puff(o, { from: 220, to: 620, time: 2.2, level: 0.5, attack: 1.1, q: 0.8 }); puff(o, { from: 1300, to: 300, time: 1.6, level: 0.16, delay: 1.6 }); },
+    handFalls: (o) => { tone(o, { from: 86, to: 24, time: 1.3, level: 0.75 }); puff(o, { from: 300, to: 70, time: 1.1, level: 0.9, q: 0.7 }); puff(o, { from: 2400, to: 900, time: 1.4, level: 0.14, delay: 0.12 }); },
+    bell: (o) => { for (const [f, l] of [[622, 0.2], [1244, 0.11], [1866, 0.07], [3110, 0.04]]) tone(o, { from: f, to: f * 0.995, time: 1.9, level: l, type: 'triangle' }); },
     fall: (o) => tone(o, { from: 900, to: 160, time: 0.9, level: 0.13 }),
     longSigh: (o) => { puff(o, { from: 900, to: 240, time: 6, level: 1.1, attack: 1.1, q: 0.6 }); tone(o, { from: 208, to: 116, time: 4.2, level: 0.22, type: 'triangle', attack: 0.7, wobble: 2 }); chime(o, [349, 440, 523, 698, 880, 1046, 1397], 0.38, 0.15); },
   };

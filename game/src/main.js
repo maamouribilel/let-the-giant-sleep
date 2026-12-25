@@ -1,12 +1,13 @@
 // Let the Giant Sleep: an open world on a sleeping giant. This file only opens the page: it builds the
 // world, the game and the screens around it, and runs the frame loop. The world is in world/ (the
-// giant's own body in giant/), who moves on it in actors/, the way across it in route/, what there is
-// to do in troubles/, errands/ and finds/, and the night itself in play/game.js.
+// giant's own body in giant/), who moves on it in actors/, the ways across it in route/, what there is
+// to do in troubles/, errands/ and finds/, and the night itself in play/oneNight.js.
+import { createGame } from './play/oneNight.js';
+import { WAYS } from './route/threeWays.js';
+import breath, { stepBreath } from './giant/herBreath.js';
 import * as THREE from 'three';
 import { buildOpenWorld } from './world/openWorld.js';
 import { HOURS } from './world/evening.js';
-import breath, { stepBreath } from './giant/breath.js';
-import { createGame } from './play/game.js';
 import { createMapScreen } from './ui/mapScreen.js';
 import { createHud } from './ui/hud.js';
 import { paintPortrait } from './ui/paperMap.js';
@@ -43,9 +44,13 @@ async function open(renderer) {
   const portrait = paintPortrait();
   const input = createInput(canvas);
   const sound = createSound();
-  const hud = createHud(portrait);
+  const hud = createHud(portrait, (way) => game.nav.choose(way));
   const game = createGame({ world, input, chase, sound, hud, night });
   const map = createMapScreen(portrait, game);
+  game.onMapMoved = (boxes) => {
+    for (const box of boxes) paintPortrait(portrait, box);
+    hud.hoop.redraw();
+  };
   game.begin(saved);
   if (!shot) game.nav.hide();
 
@@ -76,6 +81,7 @@ async function open(renderer) {
     $('title-screen').classList.add('leaving');
     setTimeout(() => { $('title-screen').hidden = true; }, 900);
     hud.show(true);
+    hud.headline(8);
     canvas.focus();
     input.settle();
     input.catchPointer();
@@ -110,8 +116,10 @@ async function open(renderer) {
     input.catchPointer();
     game.say('', 'The night is yours. Fly low and press E to land.');
   });
-  $('quiet-route').addEventListener('click', () => game.nav.choose(false));
-  $('quick-route').addEventListener('click', () => game.nav.choose(true));
+  map.onFold = () => {
+    map.toggle(false);
+    input.catchPointer();
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state === 'playing' && !shot) pause(true);
   });
@@ -146,16 +154,16 @@ async function open(renderer) {
         else input.catchPointer();
       }
       if (input.take('pause')) {
-        if (map.open) map.toggle(false);
+        if (map.open) map.onFold();
         else pause(state === 'playing');
       }
       if (map.open) {
-        for (const [key, quick] of [['quietWay', false], ['quickWay', true]]) {
-          if (input.take(key)) {
-            game.nav.choose(quick);
-            map.refresh();
-          }
+        for (const way of WAYS) {
+          if (!input.take(way)) continue;
+          game.nav.choose(way);
+          map.refresh();
         }
+        if (input.take('logbook')) map.toggleLogbook();
         input.settle();
         input.takeLook();
         return;
@@ -184,16 +192,21 @@ async function open(renderer) {
   $('title-buttons').hidden = false;
   $('continue-night').hidden = !saved;
   if (saved) $('begin-night').textContent = 'Start a new night';
+  const draw = () => {
+    game.step(1e-4, window.innerHeight * sharpness);
+    lens.render(world.scene, chase.eye);
+  };
+  window.giant = { game, map, start, draw, get state() { return state; } };
   if (shot) {
     $('title-screen').hidden = true;
+    document.body.classList.add('posed');
     hud.show(true);
     state = 'posed';
     const settleFrames = shot.pose({ game, map, hud, chase, breath, input, world });
     for (let i = 0; i < settleFrames; i += 1) game.step(1 / 60, window.innerHeight * sharpness);
     shot.after?.({ game, map, hud, chase, breath, input, world });
-    game.step(1e-4, window.innerHeight * sharpness);
-    lens.render(world.scene, chase.eye);
-    lens.render(world.scene, chase.eye);
+    draw();
+    draw();
     window.__shotReady = true;
     return;
   }
@@ -202,7 +215,6 @@ async function open(renderer) {
     sessionStorage.removeItem('begin');
     start();
   }
-  window.giant = { game, map, start, get state() { return state; } };
 }
 
 const renderer = openRenderer();

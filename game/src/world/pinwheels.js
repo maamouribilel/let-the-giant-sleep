@@ -2,8 +2,7 @@
 // turn with her breath, one way as it goes out and the other as it comes back, fastest when it blows
 // hardest: the thing to look at when you are deciding whether to raise the sheet.
 import * as THREE from 'three';
-import { MOUTH } from '../giant/anatomy.js';
-import { windAt } from '../giant/breath.js';
+import { MOUTH, windAt } from '../giant/herBreath.js';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { ball, piece, ring, stitch, tube } from '../render/shapes.js';
 import { FELT, heightAtRest, kindAt, slopeAt } from './land.js';

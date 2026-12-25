@@ -1,7 +1,7 @@
 // Small things in the air. Most of them ride her breath, so you can see which way it runs from
 // anywhere: petals and cotton fluff by day, fireflies at night. The rest are puffs and bursts.
 import * as THREE from 'three';
-import breath, { windAt } from '../giant/breath.js';
+import breath, { windAt } from '../giant/herBreath.js';
 import { air } from '../render/dress.js';
 import { heightAt } from './land.js';
 

@@ -6,7 +6,7 @@ import { BRAID, CROWN, NAVEL, PATCH, lashAmount } from '../giant/anatomy.js';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { ball, bend, cone, facet, piece, stitch, tube } from '../render/shapes.js';
 import { seededRandom, valueNoise } from '../util/math.js';
-import { GRID, HAIR, MEADOW, PILLOW, QUILT, SKIN, heightAtRest, kindAt, slopeAt } from './land.js';
+import { GRID, HAIR, heightAtRest, kindAt, MEADOW, PILLOW, QUILT, SKIN, slopeAt } from './land.js';
 import { ROADS, smoothCurve } from './roads.js';
 
 function lumpy(radius, detail, amount, seed) {
@@ -95,10 +95,12 @@ const trunkKey = (x, z) => `${Math.floor(x / 12)},${Math.floor(z / 12)}`;
 export function addTrunk(x, z, r) {
   const key = trunkKey(x, z);
   if (!trunks.has(key)) trunks.set(key, []);
-  trunks.get(key).push({ x, z, r });
+  const trunk = { x, z, r, gone: false };
+  trunks.get(key).push(trunk);
+  return trunk;
 }
 export function* trunksNear(x, z) {
-  for (let dx = -12; dx <= 12; dx += 12) for (let dz = -12; dz <= 12; dz += 12) yield* trunks.get(trunkKey(x + dx, z + dz)) ?? [];
+  for (let dx = -12; dx <= 12; dx += 12) for (let dz = -12; dz <= 12; dz += 12) for (const trunk of trunks.get(trunkKey(x + dx, z + dz)) ?? []) if (!trunk.gone) yield trunk;
 }
 
 export function createFlora(scene, clearings) {
@@ -111,8 +113,7 @@ export function createFlora(scene, clearings) {
 
   /** `turn` is which way it faces, `tilt` how far it leans up the hill that way. */
   const plant = (kind, x, z, size, { turn = random() * Math.PI * 2, tilt = 0, color = null, sink = 0.15, trunk = 0 } = {}) => {
-    planted[kind].push({ x, z, y: heightAtRest(x, z) - sink, size, turn, tilt, color });
-    if (trunk > 0) addTrunk(x, z, trunk * size);
+    planted[kind].push({ x, z, sink, size, turn, tilt, color, soil: kindAt(x, z), trunk: trunk > 0 ? addTrunk(x, z, trunk * size) : null });
   };
   const steep = (x, z) => Math.hypot(...slopeAt(x, z));
 
@@ -185,6 +186,14 @@ export function createFlora(scene, clearings) {
   const matrix = new THREE.Matrix4();
   const pose = new THREE.Euler(0, 0, 0, 'YXZ');
   const tint = new THREE.Color();
+  const [spot, turned, grown] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
+  /** Stand a plant on the ground, or put it away while something else lies on its soil. */
+  const stand = (mesh, i, p, there) => {
+    const size = there ? p.size : 0;
+    matrix.compose(spot.set(p.x, heightAtRest(p.x, p.z) - p.sink, p.z), turned.setFromEuler(pose.set(0, p.turn, p.tilt)), grown.set(size, size * (0.92 + 0.16 * valueNoise(p.x, p.z)), size));
+    mesh.setMatrixAt(i, matrix);
+    if (p.trunk) p.trunk.gone = !there;
+  };
   for (const [name, spec] of Object.entries(KINDS)) {
     const geometry = spec.build();
     const look = { vertexColors: true, side: THREE.FrontSide };
@@ -200,8 +209,7 @@ export function createFlora(scene, clearings) {
     for (const plants of beds.values()) {
       const mesh = new THREE.InstancedMesh(geometry, material, plants.length);
       plants.forEach((p, i) => {
-        matrix.compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(pose.set(0, p.turn, p.tilt)), new THREE.Vector3(p.size, p.size * (0.92 + 0.16 * valueNoise(p.x, p.z)), p.size));
-        mesh.setMatrixAt(i, matrix);
+        stand(mesh, i, p, true);
         const v = 0.86 + 0.28 * valueNoise(p.x * 0.6, p.z * 0.6);
         mesh.setColorAt(i, tint.set(p.color ?? '#ffffff').multiplyScalar(p.color ? 1 : v));
       });
@@ -211,12 +219,24 @@ export function createFlora(scene, clearings) {
       mesh.receiveShadow = true;
       mesh.customDepthMaterial = shadow;
       scene.add(mesh);
-      plots.push({ mesh, reach: spec.reach });
+      plots.push({ mesh, plants, reach: spec.reach });
     }
   }
 
   return {
     count: Object.fromEntries(Object.entries(planted).map(([k, v]) => [k, v.length])),
+    /** Part of the land has changed: plants there stand up again, or go under. */
+    replant([x0, z0, x1, z1]) {
+      for (const { mesh, plants } of plots) {
+        let touched = false;
+        plants.forEach((p, i) => {
+          if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) return;
+          touched = true;
+          stand(mesh, i, p, kindAt(p.x, p.z) === p.soil);
+        });
+        if (touched) mesh.instanceMatrix.needsUpdate = true;
+      }
+    },
     step(camera) {
       for (const { mesh, reach } of plots) {
         const d = mesh.boundingSphere.center.distanceTo(camera.position) - mesh.boundingSphere.radius;

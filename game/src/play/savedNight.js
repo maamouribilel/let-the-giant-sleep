@@ -17,7 +17,12 @@ export function newNight() {
     told: {},
     /** The trouble on the task card. */
     tracked: 'milk',
+    /** Where her free hand lies, how many moons deep she sleeps, how often she has reached, how often you rode along, and how often she turned right over. */
+    hand: 'belly',
+    moons: 5,
     wakings: 0,
+    rides: 0,
+    turns: 0,
     seconds: 0,
     metres: 0,
     done: false,

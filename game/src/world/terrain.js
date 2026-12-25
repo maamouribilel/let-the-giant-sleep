@@ -2,7 +2,7 @@
 // with a skirt hanging from its rim so no gap shows between a fine tile and a coarse one.
 import * as THREE from 'three';
 import { cloth } from '../render/dress.js';
-import land, { GRID } from './land.js';
+import land, { GRID, gridBox } from './land.js';
 import { PAINT_GLSL } from './groundPaint.js';
 
 const TILE = 60;
@@ -42,20 +42,24 @@ function tileIndex(step) {
   return new THREE.BufferAttribute(new Uint16Array(index), 1);
 }
 
-function tileGeometry(c0, r0) {
+/** Lift a tile's points to the land as it is now. */
+function shapeTile(geometry, c0, r0) {
   const side = TILE + 1;
-  const total = side * side + side * 4;
-  const position = new Float32Array(total * 3);
-  const normal = new Float32Array(total * 3);
+  const position = geometry.attributes.position.array;
+  const normal = geometry.attributes.normal.array;
   const { cell, cols, rows, minX, minZ } = GRID;
   const at = (c, r) => land.heights[Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, c))];
   const put = (i, c, r, drop) => {
     const h = at(c, r);
-    position.set([minX + c * cell, h - drop, minZ + r * cell], i * 3);
+    position[i * 3] = minX + c * cell;
+    position[i * 3 + 1] = h - drop;
+    position[i * 3 + 2] = minZ + r * cell;
     const nx = (at(c - 1, r) - at(c + 1, r)) / (2 * cell);
     const nz = (at(c, r - 1) - at(c, r + 1)) / (2 * cell);
     const len = Math.hypot(nx, 1, nz);
-    normal.set([nx / len, 1 / len, nz / len], i * 3);
+    normal[i * 3] = nx / len;
+    normal[i * 3 + 1] = 1 / len;
+    normal[i * 3 + 2] = nz / len;
   };
   for (let r = 0; r <= TILE; r += 1) for (let c = 0; c <= TILE; c += 1) put(r * side + c, c0 + c, r0 + r, 0);
   const skirt = side * side;
@@ -65,11 +69,18 @@ function tileGeometry(c0, r0) {
     put(skirt + side * 2 + i, c0 + TILE - i, r0 + TILE, 7);
     put(skirt + side * 3 + i, c0, r0 + TILE - i, 7);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  geometry.attributes.position.needsUpdate = true;
+  geometry.attributes.normal.needsUpdate = true;
   geometry.computeBoundingSphere();
   geometry.boundingSphere.radius += 8;
+}
+
+function tileGeometry(c0, r0) {
+  const total = (TILE + 1) * (TILE + 5);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(total * 3), 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(total * 3), 3));
+  shapeTile(geometry, c0, r0);
   return geometry;
 }
 
@@ -106,11 +117,20 @@ export function createTerrain(scene, paint) {
       tile.receiveShadow = true;
       tile.matrixAutoUpdate = false;
       scene.add(tile);
+      tile.userData = { c, r };
       tiles.push(tile);
     }
   }
 
   return {
+    /** Part of the land has changed: shape the tiles that touch it again. */
+    reshape(box) {
+      const [c0, r0, c1, r1] = gridBox(box);
+      for (const tile of tiles) {
+        const { c, r } = tile.userData;
+        if (c <= c1 + 1 && c + TILE >= c0 - 1 && r <= r1 + 1 && r + TILE >= r0 - 1) shapeTile(tile.geometry, c, r);
+      }
+    },
     /** Choose each tile's coarseness for where the camera stands. */
     step(camera) {
       for (const tile of tiles) {

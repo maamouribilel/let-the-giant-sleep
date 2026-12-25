@@ -95,6 +95,8 @@ async function openPage(address) {
       const start = Date.now();
       while (Date.now() - start < limit) {
         if (await page.eval(`Boolean(${expression})`).catch(() => false)) return;
+        // A page whose code did not even load will never be ready: say so at once.
+        if (problems.some((p) => /^(Syntax|Reference|Type)Error/.test(p))) break;
         await sleep(60);
       }
       throw new Error(`Waited ${limit} ms for ${expression}. Problems so far: ${problems.join(' | ')}`);

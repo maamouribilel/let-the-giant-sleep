@@ -1,9 +1,5 @@
 // Twenty-four buttons she has lost over the years, all over herself. Pip sews them onto the bed, and
 // every few of them make it better: a bigger sheet, hushed wheels, springs, and goose-down to glide on.
-import * as THREE from 'three';
-import { cloth, shadowCloth } from '../render/dress.js';
-import { bar, lathe, piece, stitch, tube } from '../render/shapes.js';
-import { heightAt } from '../world/land.js';
 
 export const BUTTONS = [
   [64, 372], [178, 394], [66, 327], [-150, 352], [-226, 336], [-316, 150], [-300, 60], [-404, 26], [-438, -4], [-520, 0], [-603, 44], [-556, -136],
@@ -18,25 +14,8 @@ export const GEAR = [
   { at: 22, id: 'down', name: 'Goose-down', line: 'Keep the sheet up in the air and the bed glides.' },
 ];
 
-const COLORS = ['#f2c14e', '#e4572e', '#4fb0ae', '#f3e9d2', '#8e6bbf', '#7bb661'];
-
-function buttonModel(color) {
-  const holes = [[0.2, 0.2], [-0.2, 0.2], [0.2, -0.2], [-0.2, -0.2]].flatMap(([x, y]) => [0.09, -0.09].map((z) => piece(tube(0.1, 0.1, 0.03, 8), '#3a2a24', { at: [x, y, z], turn: [Math.PI / 2, 0, 0] })));
-  const disc = lathe([[0, 0.08], [0.6, 0.08], [0.72, 0.16], [0.9, 0.16], [1, 0.06], [1, -0.06], [0.9, -0.16], [0.72, -0.16], [0.6, -0.08], [0, -0.08]], 28);
-  return stitch([piece(disc, color, { turn: [Math.PI / 2, 0, 0] }), ...holes, bar([-0.2, -0.2, 0.1], [0.2, 0.2, 0.1], 0.035, '#fff7e6', 5), bar([-0.2, 0.2, 0.1], [0.2, -0.2, 0.1], 0.035, '#fff7e6', 5)]);
-}
-
 export function createLostButtons(game) {
-  const material = cloth({ vertexColors: true }, { still: true, color: 'emissiveExtra += diffuseColor.rgb * mix(0.22, 0.75, uNight);' });
-  const shadow = shadowCloth({ still: true });
-  const items = BUTTONS.map(([x, z], i) => {
-    const mesh = new THREE.Mesh(buttonModel(COLORS[i % COLORS.length]), material);
-    mesh.castShadow = true;
-    mesh.customDepthMaterial = shadow;
-    mesh.scale.setScalar(1.05);
-    game.world.scene.add(mesh);
-    return { id: i, x, z, mesh, gone: 0 };
-  });
+  const items = BUTTONS.map(([x, z], i) => ({ id: i, x, z, mesh: game.props.button(i), gone: 0 }));
 
   const fitGear = () => {
     const n = game.night.buttons.size;
@@ -59,7 +38,7 @@ export function createLostButtons(game) {
           item.mesh.visible = false;
           continue;
         }
-        const y = heightAt(item.x, item.z) + 1.7 + Math.sin(time * 1.7 + item.id) * 0.16;
+        const y = game.world.heightAt(item.x, item.z) + 1.7 + Math.sin(time * 1.7 + item.id) * 0.16;
         if (item.gone > 0) {
           item.gone += dt;
           item.mesh.position.set(at.x, at.y + 2.6 + item.gone * 1.6, at.z);

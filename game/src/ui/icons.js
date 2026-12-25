@@ -17,4 +17,6 @@ const drawings = {
   down: 'M5 20 C7 10 12 4.5 20 4 C20.5 11 16 15.5 8 16 M5 20 L14 10 M10.5 13.5 L10 9.5 M12.5 11.5 L16.5 11',
 };
 
+/** The same drawing for a canvas. */
+export const iconPath = (name) => new Path2D(drawings[name]);
 export const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${drawings[name]}"/></svg>`;

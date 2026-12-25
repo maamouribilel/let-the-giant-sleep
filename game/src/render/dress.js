@@ -2,8 +2,8 @@
 // more things. The ground (and all that stands on it) lifts with her breath, plants lean with the
 // wind, the sun is hidden by far hills as well as near ones, and distance fades into evening air.
 import * as THREE from 'three';
-import { BED, CHEST, MOUTH } from '../giant/anatomy.js';
-import { CHEST_RISE } from '../giant/breath.js';
+import { BED } from '../giant/anatomy.js';
+import { CHEST, CHEST_RISE, MOUTH } from '../giant/herBreath.js';
 import { GRID } from '../world/land.js';
 
 /** Shared by every material, so one write a frame reaches the whole world. */
@@ -19,6 +19,10 @@ export const air = {
   uNight: { value: 0 },
   uSunMap: { value: null },
   uSunBlend: { value: 0 },
+  /** The shadow of her arm while it is in the air: from the elbow to the fingers, and how dark. */
+  uArmFrom: { value: new THREE.Vector2() },
+  uArmTo: { value: new THREE.Vector2() },
+  uArmDark: { value: 0 },
 };
 
 const float = (n) => (Number.isInteger(n) ? `${n}.0` : String(n));
@@ -28,6 +32,13 @@ uniform float uTime, uFullness, uFlow, uNight, uSunBlend;
 uniform vec3 uSunDir, uSunColor, uFogColor, uFogSun;
 uniform vec2 uFog;
 uniform sampler2D uSunMap;
+uniform vec2 uArmFrom, uArmTo;
+uniform float uArmDark;
+float armShade(vec2 p) {
+  vec2 run = uArmTo - uArmFrom, off = p - uArmFrom;
+  float t = clamp(dot(off, run) / max(dot(run, run), 1.0), 0.0, 1.0);
+  return 1.0 - uArmDark * smoothstep(62.0, 22.0, length(off - run * t));
+}
 const vec2 GRID_MIN = vec2(${float(GRID.minX)}, ${float(GRID.minZ)});
 const vec2 GRID_SIZE = vec2(${float(GRID.cols * GRID.cell)}, ${float(GRID.rows * GRID.cell)});
 vec2 gridUv(vec2 p) { return (p - GRID_MIN + ${float(GRID.cell / 2)}) / GRID_SIZE; }
@@ -78,6 +89,7 @@ gl_Position = projectionMatrix * mvPosition;
  * Dress a material for the world. Options:
  *   still   it already moves with the ground (an actor), so the shader must not lift it again
  *   sway    how far it leans in the wind per metre of height squared
+ *   skyborne  it hangs in the open air, out of the shadows of the hills
  *   backlit how much sun shines through it from behind (leaves, cloth, wool)
  *   color   GLSL that may change `diffuseColor` (and `emissiveExtra`), with vWorld in reach
  *   header  GLSL declarations for `color`
@@ -104,8 +116,7 @@ export function dress(material, options = {}) {
       .replace(
         '#include <lights_fragment_begin>',
         `vec4 sunMap = texture2D(uSunMap, gridUv(vWorld.xz));
-        float farSun = mix(sunMap.r, sunMap.g, uSunBlend);
-        float openSky = sunMap.b;
+        ${options.skyborne ? 'float farSun = 1.0; float openSky = 1.0;' : 'float farSun = mix(sunMap.r, sunMap.g, uSunBlend) * armShade(vWorld.xz); float openSky = sunMap.b;'}
         ${lights}`,
       )
       .replace(
@@ -118,7 +129,7 @@ export function dress(material, options = {}) {
       )
       .replace('#include <opaque_fragment>', 'outgoingLight += emissiveExtra;\n#include <opaque_fragment>\ngl_FragColor.rgb = throughAir(gl_FragColor.rgb, vWorld);');
   };
-  material.customProgramCacheKey = () => JSON.stringify([options.still, options.sway, options.backlit, options.color, options.header, options.shape, options.vertex, options.vertexHeader]);
+  material.customProgramCacheKey = () => JSON.stringify([options.still, options.skyborne, options.sway, options.backlit, options.color, options.header, options.shape, options.vertex, options.vertexHeader]);
   return material;
 }
 

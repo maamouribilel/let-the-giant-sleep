@@ -1,15 +1,12 @@
 // Four bedposts, a lamp on each, and a rope and pulley up to it. Lighting one shows everything lost in
 // that quarter of the bed on the map. Getting down is up to you: the rope, or a long glide.
-import { heightAtRest } from '../world/land.js';
-import { BEDPOSTS, POST_BALCONY } from '../world/landmarks.js';
 
 const CLIMB_SECONDS = 5.5;
 
 export function createBedpostLamps(game) {
-  const posts = BEDPOSTS.map((post) => {
+  const posts = game.world.bedposts.map((post) => {
     const far = Math.hypot(post.x, post.z);
-    const ground = heightAtRest(post.x, post.z);
-    return { ...post, ropeX: post.x - (post.x / far) * 11.2, ropeZ: post.z - (post.z / far) * 11.2, ground, top: ground + POST_BALCONY + 0.4 };
+    return { ...post, ropeX: post.x - (post.x / far) * 11.2, ropeZ: post.z - (post.z / far) * 11.2, top: post.ground + post.balcony + 0.4 };
   });
   let ride = null;
 
