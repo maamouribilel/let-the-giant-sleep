@@ -24,6 +24,10 @@ export function newNight() {
     rides: 0,
     turns: 0,
     seconds: 0,
+    /** When the last trouble was settled, in seconds into the night. */
+    settledAt: null,
+    /** What the night has brought so far, line by line. */
+    log: [],
     metres: 0,
     done: false,
   };

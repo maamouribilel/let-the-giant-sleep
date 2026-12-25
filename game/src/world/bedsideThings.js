@@ -3,6 +3,7 @@
 // be read from anywhere on her.
 import * as THREE from 'three';
 import { cloth } from '../render/dress.js';
+import { minutesOf } from '../giant/clockStrikes.js';
 import { ball, bar, box, cone, piece, ring, tube } from '../render/shapes.js';
 import { TAU } from '../util/math.js';
 import { addTrunk } from './flora.js';
@@ -122,17 +123,10 @@ function slippers() {
   return parts(solid);
 }
 
-/** Where the hall clock stands, how high its dial is, and how many real seconds go by for a minute of the night. */
+/** Where the hall clock stands, and how high its dial is. */
 const CLOCK = { x: -976, z: -866, dial: 170 };
-const MINUTE = 5;
-/** The time of night, in minutes since noon. The watch begins at nine. */
-export const minutesOf = (night) => 9 * 60 + night.seconds / MINUTE;
-export const timeOf = (night) => {
-  const m = Math.floor(minutesOf(night));
-  return `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')}`;
-};
 /** For a name in the sky. */
-export const HALL_CLOCK = { id: 'clock', name: 'The Hall Clock', x: CLOCK.x, z: CLOCK.z, y: CLOCK.dial + 150 };
+export const HALL_CLOCK = { id: 'clock', kind: 'clock', name: 'The Hall Clock', x: CLOCK.x, z: CLOCK.z, y: CLOCK.dial - 146 };
 
 function hallClock(scene, place) {
   const turn = Math.atan2(-CLOCK.x, -CLOCK.z);
@@ -185,7 +179,7 @@ function hallClock(scene, place) {
   front.add(bob);
   let swing = 0;
   return (dt, night) => {
-    const m = minutesOf(night);
+    const m = minutesOf(night.seconds);
     hours.rotation.z = (-m / 720) * TAU;
     minutes.rotation.z = (-m / 60) * TAU;
     swing += dt;

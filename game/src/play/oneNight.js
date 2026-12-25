@@ -1,18 +1,21 @@
 // One night's play. Holds who is where and how they are getting about, asks every part of the world
 // for its step, and decides what the E key means at this moment.
 import { createStir, MOONS, REACH_COSTS, RESTLESS } from '../giant/noiseStirsHer.js';
-import breath, { stepBreath } from '../giant/herBreath.js';
 import { createThreeWays, WAYS } from '../route/threeWays.js';
 import { priceOfAWay, secondsFor } from '../route/priceOfAWay.js';
 import { createRide, planRide } from '../route/rideHerHand.js';
 import { createNightPost } from '../errands/nightPost.js';
+import { createTroubles } from '../troubles/fiveTroubles.js';
 import { createLostButtons } from '../finds/lostButtons.js';
 import { createBedpostLamps } from '../finds/bedpostLamps.js';
-import { createTroubles } from '../troubles/fiveTroubles.js';
+import { writeDown } from './nightSoFar.js';
+import breath, { stepBreath } from '../giant/herBreath.js';
 import { clamp, lerp, roundedBoxDistance, smoothstep } from '../util/math.js';
 import * as THREE from 'three';
 import { BED } from '../giant/anatomy.js';
+import { hourName, hourOf } from '../giant/clockStrikes.js';
 import { createHerHand } from '../giant/herHand.js';
+import { roadOf } from '../giant/sevenHandRests.js';
 import * as planner from '../route/planner.js';
 import { createTrail } from '../route/trail.js';
 import { createSailbed } from '../actors/sailbed.js';
@@ -50,6 +53,17 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     props: { button: buttonMaker(scene) },
   };
   const { pim, bed, stir } = game;
+  /** Everything there is left to find, for the ways to be told apart by. */
+  const unfound = () => {
+    const as = (kind) => ({ x, z }) => ({ x, z, kind });
+    const letters = game.post.letters.filter((letter) => night.post[letter.id] !== 'delivered').map((letter) => (night.post[letter.id] ? letter.reader : letter.sender));
+    return [
+      ...letters.map(as('letter')),
+      ...game.buttons.items.filter((item) => !night.buttons.has(item.id)).map(as('button')),
+      ...game.posts.posts.filter((post) => !night.lamps[post.id]).map(as('lamp')),
+      ...PLACES.filter((place) => !night.found.has(place.id)).map(as('place')),
+    ];
+  };
   /** Fit the bed with whatever has been earned so far. */
   bed.trim = () => bed.model.trimmings.show(bed.gear, game.post.delivered().map((letter) => letter.color));
   planner.preparePlanner();
@@ -61,7 +75,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     trail: createTrail(scene),
     planner,
     rideTo: (x, z, goal) => planRide(x, z, goal, { hand, plan: (...ends) => planner.planRoute(...ends, true), secondsOf: (points) => secondsFor(points, { riding: riding(), surfaceAt }) }),
-    priceOf: (route) => priceOfAWay(route, { stir, riding: riding(), hand, surfaceAt }),
+    priceOf: (route) => priceOfAWay(route, { stir, riding: riding(), hand, surfaceAt, night, things: unfound() }),
   });
   game.ride = createRide(game);
   /** Told of every part of the map that is no longer as it was: the page paints those again. */
@@ -81,6 +95,8 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   let sinceBreathHint = 0;
   let ridingAs = 'foot';
   let remap = 0;
+  let struck = hourOf(night.seconds);
+  let reachCost = REACH_COSTS;
   const seat = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), motion: { x: 0, z: 0 }, sail: 0, lean: 0, roll: 0, look: 0 };
 
   // ---- things the troubles and finds ask of the game ----
@@ -105,11 +121,14 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   game.settle = (id, line) => {
     if (night.settled.has(id)) return;
     night.settled.add(id);
+    night.settledAt = night.seconds;
     const trouble = game.troubles.byId[id];
     const count = night.settled.size;
     world.evening.settle(count);
     stir.level = 0;
-    night.moons = Math.min(MOONS, night.moons + 1);
+    const deeper = Math.min(1, MOONS - night.moons);
+    night.moons += deeper;
+    writeDown(night, `${trouble.title} settled`, deeper);
     sound.play('settled', { step: count });
     hud.banner(`${trouble.title}, settled`, line, 'settled', count);
     hud.toast(`The ${CHARM_NAMES[id]} lights up on her mobile`);
@@ -215,8 +234,10 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     if (!hand.reach(rest)) return;
     night.wakings += 1;
     night.moons -= cost;
+    reachCost = cost;
     chase.shake = 1;
-    game.nav.reprice();
+    planner.keepFromUnder(hand.lies);
+    if (game.nav.goal) game.nav.plan(game.at.x, game.at.z);
     sound.play('reach');
     // What the wardens say at such a moment.
     hud.headline(6);
@@ -233,9 +254,31 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     }
   };
 
+  /** The hall clock. It costs her a moon, unless something has been settled since it last struck. */
+  function strike() {
+    const slept = night.settledAt !== null && hourOf(night.settledAt) === struck;
+    struck = hourOf(night.seconds);
+    sound.play('strike', { times: ((struck + 11) % 12) + 1 });
+    if (night.done) return;
+    const title = `The clock strikes ${hourName(struck)}`;
+    if (slept) {
+      writeDown(night, `Slept through ${hourName(struck)}`);
+      hud.banner(title, 'She sleeps right through it: you settled a trouble in time.', 'strike');
+    } else {
+      stir.jolt(18);
+      const cost = Math.min(1, night.moons - 1);
+      night.moons -= cost;
+      writeDown(night, `Clock struck ${hourName(struck)}`, -cost);
+      hud.banner(title, cost ? `It costs her a moon. Settle a trouble before ${hourName(struck + 1)}, and she sleeps through the next.` : 'She has one moon of sleep left. Settle a trouble, and she gets one back.', 'strike');
+    }
+    game.nav.reprice();
+    game.autosave();
+  }
+
   /** No moons left: she turns right over, and everything that was on her starts again from Palmstead. */
   function turnOver() {
     night.turns += 1;
+    writeDown(night, 'She turned right over', 2 - night.moons);
     night.moons = 2;
     stir.level = 12;
     chase.shake = 2;
@@ -258,6 +301,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     for (const [dx, dz] of [[0, 0], [40, 24], [-30, 30], [46, -26], [90, 0]]) game.motes.burst(px + dx, heightAt(px + dx, pz + dz) + 2, pz + dz, '#fff1dc', 26, 13);
     const near = Math.hypot(px - game.at.x, pz - game.at.z) < 170;
     for (const t of game.troubles.five) t.shaken?.(game.mode === 'carried' ? 0.6 : near ? 1 : 0.3);
+    writeDown(night, `${roadOf(hand.rest)} shut`, -reachCost);
     if (game.mode === 'carried') {
       game.mode = ridingAs;
       const mine = ridingAs === 'bed' ? bed : pim;
@@ -285,7 +329,10 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   /** The map after her: roads, planner and paper, one a frame, so that nobody sees the ink dry. */
   function redrawMap() {
     remap -= 1;
-    if (remap === 2) for (const box of hand.changed) planner.preparePlanner(box);
+    if (remap === 2) {
+      planner.keepFromUnder(null);
+      for (const box of hand.changed) planner.preparePlanner(box);
+    }
     else if (remap === 1) {
       if (game.nav.goal) game.nav.plan(game.at.x, game.at.z);
       hud.banner('The map has moved', `Her hand lies ${hand.rest.on} now. ${sentence(hand.rest.shuts)} is shut, ${hand.left.shuts} is open.`, 'hand');
@@ -543,6 +590,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       stepBreath(h);
       stepActors(h);
       if (!game.ended) night.seconds += h;
+      if (hourOf(night.seconds) !== struck) strike();
       for (const t of game.troubles.five) t.step(h, time);
       game.troubles.sigh.step(h, time);
     }
@@ -622,6 +670,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   /** Put everything where a saved night left it, or at the start of a new one. */
   game.begin = (saved) => {
+    struck = hourOf(night.seconds);
     const moved = hand.lie(night.hand);
     for (const box of moved) planner.preparePlanner(box);
     if (moved.length > 0) game.onMapMoved(moved);

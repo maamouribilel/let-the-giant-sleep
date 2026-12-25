@@ -10,7 +10,7 @@ export const PASTURES = [
   { x: 246, z: -152, where: 'under the kneecap' },
   { x: 6, z: 34, where: 'by the tarn' },
   { x: 636, z: 236, where: 'in the draught by the toes' },
-  { x: -430, z: 372, where: 'on the braid' },
+  { x: -436, z: 386, where: 'on the braid' },
 ];
 /** Seats in the heap on the bed, in the bed's own space. */
 const SEATS = [[-0.5, 1.45, 0.75], [0.5, 1.45, 0.75], [-0.45, 1.45, -0.2], [0.45, 1.45, -0.2], [0, 2.35, 0.35]];

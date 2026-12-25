@@ -1,5 +1,5 @@
 // What there is to do tonight, and how much of it is done, counted in four small signs: troubles, letters,
-// buttons, places. The same line stands under the hoop map and on the big one.
+// buttons, places. The line stands at the head of the big map.
 import { PLACES } from '../world/landmarks.js';
 import { icon } from './icons.js';
 

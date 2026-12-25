@@ -99,6 +99,8 @@ export function addTrunk(x, z, r) {
   trunks.get(key).push(trunk);
   return trunk;
 }
+/** The big solid things that stand on her, `r` or more metres from the middle to the edge: a way has to go round them. */
+export const solidThings = (r) => [...trunks.values()].flat().filter((trunk) => !trunk.gone && trunk.r >= r);
 export function* trunksNear(x, z) {
   for (let dx = -12; dx <= 12; dx += 12) for (let dz = -12; dz <= 12; dz += 12) for (const trunk of trunks.get(trunkKey(x + dx, z + dz)) ?? []) if (!trunk.gone) yield trunk;
 }

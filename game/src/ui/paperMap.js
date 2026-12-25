@@ -54,7 +54,7 @@ export function paintPortrait(canvas = null, box = null) {
         const steep = Math.hypot(dx, dz) / 6;
         const contour = smoothstep(0.55 * steep + 0.12, 0.1 * steep, line) * smoothstep(0.08, 0.3, steep) * 0.22;
         const tone = light * (1 - contour);
-        const wash = kind === FELT ? 0.92 : 0.84;
+        const wash = kind === FELT ? 0.94 : 0.7;
         r = lerp(r, base[0], wash) * tone;
         g = lerp(g, base[1], wash) * tone;
         b = lerp(b, base[2], wash) * (tone * 0.94 + 0.06);
@@ -218,7 +218,7 @@ function letter(pen, text, u, v, size, ink, edge = 'rgba(255, 248, 230, 0.95)') 
 }
 
 /**
- * A round marker with a drawing in it, and its name beside it wherever there is room. Returns the box it takes
+ * A round marker with a drawing in it, and its name beside it wherever there is room. With `size` 0 it is only the name, if there is room. Returns the box it takes
  * up on paper. `taken` is the boxes that are in use already.
  */
 export function nameSpot(pen, x, z, scale, { size, fill, name, path, taken, below = false }) {
@@ -242,7 +242,7 @@ export function nameSpot(pen, x, z, scale, { size, fill, name, path, taken, belo
     pen.stroke(path);
     pen.restore();
   }
-  const tall = (r > 0 ? size * 1.05 : 21) * scale;
+  const tall = (r > 0 ? size : 27) * scale;
   pen.font = `700 ${Math.round(tall)}px ${LETTERING}`;
   const half = pen.measureText(name).width / 2 + 3;
   const wide = PORTRAIT.width * scale;
@@ -251,7 +251,8 @@ export function nameSpot(pen, x, z, scale, { size, fill, name, path, taken, belo
   if (below) spots.reverse().unshift([0, gap]);
   const box = ([du, dv]) => [u + du - half, v + dv - tall * 0.55, u + du + half, v + dv + tall * 0.55];
   const free = (b) => b[0] > 6 && b[2] < wide - 6 && taken.every((o) => b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]);
-  const at = spots.find((spot) => free(box(spot))) ?? spots[0];
+  const at = spots.find((spot) => free(box(spot))) ?? (r > 0 ? spots[0] : null);
+  if (!at) return [u - 20 * scale, v - 14 * scale, u + 20 * scale, v + 14 * scale];
   letter(pen, name, u + at[0], v + at[1], tall, INK);
   const [a, b, c, d] = box(at);
   return [Math.min(a, u - r), Math.min(b, v - r), Math.max(c, u + r), Math.max(d, v + r)];
@@ -260,7 +261,7 @@ export function nameSpot(pen, x, z, scale, { size, fill, name, path, taken, belo
 /** What her hand would do there, sewn on a tag over the back of it, or `at` another point in its own frame. Returns the box it takes up on paper. */
 export function nameHand(pen, rest, scale, words, fill, at = [34, 0]) {
   const [u, v] = toMap(...handToPlan(rest, ...at)).map((n) => n * scale);
-  const size = 23 * scale;
+  const size = 36 * scale;
   pen.font = `700 ${Math.round(size)}px ${LETTERING}`;
   const half = pen.measureText(words).width / 2 + size * 0.5;
   pen.beginPath();
@@ -277,13 +278,18 @@ export function nameHand(pen, rest, scale, words, fill, at = [34, 0]) {
   return [u - half, v - size, u + half, v + size];
 }
 
+/** How many places are named at once, the biggest of them first, and the room each name keeps round it. */
+const NAMED = 8;
+const BIGGEST_FIRST = [...PLACES].sort((a, b) => (b.r ?? 0) - (a.r ?? 0));
+const ROOM = 9;
+
 /** The lettering: names for the parts of her in sweeping capitals, and the places you have found. `taken` is the boxes in use on paper: a name that will not fit is left off. */
 export function letterMap(pen, scale, found, taken = []) {
   const boxes = [...taken];
   const free = (a) => boxes.every((b) => a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  const regions = [['THE HAIR', -716, 26, -Math.PI / 2, 23], ...COUNTIES.map(({ name, x, z }) => [name, x, z, 0, 21]), ['NIGHTSHIRT', -262, -70, 0, 21], ['SOUTH MEADOW', 330, 412, 0, 21], ['NORTH MEADOW', -80, -424, 0, 21], ['THE FOOT', 664, 116, Math.PI / 2, 20]];
+  const regions = [['THE HAIR', -716, 26, -Math.PI / 2, 30], ...COUNTIES.map(({ name, x, z }) => [name, x, z, 0, 26]), ['NIGHTSHIRT', -262, -70, 0, 26], ['SOUTH MEADOW', 330, 412, 0, 28], ['NORTH MEADOW', -80, -424, 0, 28], ['THE FOOT', 664, 116, Math.PI / 2, 28]];
   for (const [text, x, z, turn, size] of regions) {
     if (size === 0) continue;
     const [u, v] = toMap(x, z);
@@ -297,7 +303,8 @@ export function letterMap(pen, scale, found, taken = []) {
     if ('letterSpacing' in pen) pen.letterSpacing = '0px';
     pen.restore();
   }
-  for (const place of PLACES) {
+  let named = 0;
+  for (const place of BIGGEST_FIRST) {
     const known = found.has(place.id);
     const [u, v] = toMap(place.x, place.z);
     pen.beginPath();
@@ -307,17 +314,18 @@ export function letterMap(pen, scale, found, taken = []) {
     pen.lineWidth = 1.8 * scale;
     pen.fill();
     pen.stroke();
-    if (!known) continue;
-    const size = 19 * scale;
+    if (!known || named >= NAMED) continue;
+    const size = 27 * scale;
     pen.font = `700 ${Math.round(size)}px ${LETTERING}`;
     const label = place.name;
     const below = place.z < -400 || place.id === 'kneecap' ? 1 : -1;
     const half = pen.measureText(label).width / 2;
     const at = clamp(u * scale, half + 8, PORTRAIT.width * scale - half - 8);
     const side = place.z > 400 ? -1 : below;
-    const around = (drop) => [at - half, drop - size * 0.45, at + half, drop + size * 0.45];
-    const drop = [side * 15, side * -15, side * 34, side * -34].map((d) => (v + d) * scale).find((d) => free(around(d)));
+    const around = (drop) => [at - half - ROOM * scale, drop - size * 0.45 - ROOM * scale, at + half + ROOM * scale, drop + size * 0.45 + ROOM * scale];
+    const drop = [side * 19, side * -19].map((d) => (v + d) * scale).find((d) => free(around(d)));
     if (drop === undefined) continue;
+    named += 1;
     boxes.push(around(drop));
     letter(pen, label, at, drop, size, '#5a4250', 'rgba(250, 240, 216, 0.85)');
   }

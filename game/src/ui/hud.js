@@ -6,7 +6,6 @@ import { icon } from './icons.js';
 import { createPlaceNames } from './placeNames.js';
 import { createSleepEye } from './sleepEye.js';
 import { createSpeechBubble } from './speechBubble.js';
-import { tallyOf } from './tally.js';
 import { createWays } from './ways.js';
 import { createWindDial } from './windDial.js';
 import { createWords } from './words.js';
@@ -27,7 +26,6 @@ export function createHud(portrait, onPick) {
   const bubble = createSpeechBubble();
   let sinceMap = 1;
   let shownTask = '';
-  let shownTally = '';
   let boxes = [];
   let sinceBoxes = 1;
 
@@ -100,8 +98,6 @@ export function createHud(portrait, onPick) {
     if (sinceMap > 0.06) {
       showTask(sinceMap, game);
       sinceMap = 0;
-      const tally = tallyOf(game);
-      if (tally !== shownTally) $('tally').innerHTML = shownTally = tally;
       hoop.step(game, time);
     }
     measure(dt);

@@ -1,14 +1,18 @@
 // Names hung in the air over the places you know, with how far off they are: the world as its own map.
 import * as THREE from 'three';
+import { hourName, hourOf, sleepsThrough, untilStrike } from '../giant/clockStrikes.js';
 import { handToPlan, palmOf, roadOf } from '../giant/sevenHandRests.js';
-import { clamp, lerp } from '../util/math.js';
+import { clamp, formatClock, lerp } from '../util/math.js';
 import { heightAt, underHerFace } from '../world/land.js';
-import { HALL_CLOCK, timeOf } from '../world/bedsideThings.js';
+import { HALL_CLOCK } from '../world/bedsideThings.js';
 import { PLACES } from '../world/landmarks.js';
 
 const MOST = 7;
 /** Things that stand up off the land: how high to hang their names. */
 const TALL = { wool: 62, book: 62, spectacles: 58, blocks: 82, slippers: 34 };
+/** What the clock will do next, for whoever can see it: the name it goes by, and what it will cost. */
+const strikes = ({ seconds }) => `Strikes ${hourName(hourOf(seconds) + 1)} in ${formatClock(untilStrike(seconds))}`;
+const costs = (night) => (sleepsThrough(night) ? 'she sleeps through it' : 'costs her a moon');
 const isPost = (place) => place.id.includes('East') || place.id.includes('West');
 
 /** Whether a hill stands between the camera and a point. */
@@ -53,7 +57,8 @@ export function createPlaceNames() {
         chosen.push({ id: 'open', kind: 'open', name: `${roadOf(left)} is open`, x: a, z: b, words: 'her hand lay here' });
       }
     }
-    chosen.push(HALL_CLOCK);
+    spot.set(HALL_CLOCK.x, HALL_CLOCK.y + 146, HALL_CLOCK.z);
+    if (!game.night.done && !hidden(position, spot)) chosen.push({ ...HALL_CLOCK, name: strikes(game.night), words: costs(game.night) });
     // The nearer the better, but what stands up off the land can be told from much further.
     const telling = (p) => away(p) * (TALL[p.id] ? 0.4 : isPost(p) ? 2 : 1);
     const known = PLACES.filter((p) => game.night.found.has(p.id) && !(goal && Math.hypot(p.x - goal.x, p.z - goal.z) < 34) && away(p) > 50 && away(p) < 1100).sort((a, b) => telling(a) - telling(b));
@@ -102,12 +107,13 @@ export function createPlaceNames() {
         const y = (0.5 - spot.y * 0.5) * h;
         if (blocked(x, y)) continue;
         const middle = y + (hangs ? 46 : -26);
-        // Names keep their distance from each other; the two that matter now may stand closer.
-        if (taken.some(([a, b]) => Math.abs(a - x) < 170 && Math.abs(b - middle) < (place.kind ? 54 : 84))) continue;
-        taken.push([x, middle]);
+        // Names keep their distance from each other; the ones that matter now may stand closer.
+        const room = place.kind ? 54 : 84;
+        if (taken.some(([a, b, other]) => Math.abs(a - x) < 170 && Math.abs(b - middle) < Math.min(room, other))) continue;
+        taken.push([x, middle, room]);
         el.style.display = '';
         el.className = place.kind ?? '';
-        const metres = place === HALL_CLOCK ? timeOf(game.night) : place.words ?? `${Math.round(far)} m`;
+        const metres = place.words ?? `${Math.round(far)} m`;
         if (sign.metres !== metres) {
           sign.metres = metres;
           sign.far.textContent = metres;

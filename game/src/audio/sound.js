@@ -170,6 +170,7 @@ export function createSound() {
 reach: (o) => { tone(o, { from: 74, to: 48, time: 2.4, level: 0.4, attack: 0.5, wobble: 3 }); puff(o, { from: 220, to: 620, time: 2.2, level: 0.5, attack: 1.1, q: 0.8 }); puff(o, { from: 1300, to: 300, time: 1.6, level: 0.16, delay: 1.6 }); },
     handFalls: (o) => { tone(o, { from: 86, to: 24, time: 1.3, level: 0.75 }); puff(o, { from: 300, to: 70, time: 1.1, level: 0.9, q: 0.7 }); puff(o, { from: 2400, to: 900, time: 1.4, level: 0.14, delay: 0.12 }); },
     bell: (o) => { for (const [f, l] of [[622, 0.2], [1244, 0.11], [1866, 0.07], [3110, 0.04]]) tone(o, { from: f, to: f * 0.995, time: 1.9, level: l, type: 'triangle' }); },
+    strike: (o, { times }) => { for (let i = 0; i < times; i += 1) for (const [f, l] of [[98, 0.2], [196, 0.12], [311, 0.05], [466, 0.03]]) tone(o, { from: f, to: f * 0.99, time: 2.8, level: l * (i === 0 ? 1 : 0.7), type: 'triangle', delay: i * 1.25 }); },
     fall: (o) => tone(o, { from: 900, to: 160, time: 0.9, level: 0.13 }),
     longSigh: (o) => { puff(o, { from: 900, to: 240, time: 6, level: 1.1, attack: 1.1, q: 0.6 }); tone(o, { from: 208, to: 116, time: 4.2, level: 0.22, type: 'triangle', attack: 0.7, wobble: 2 }); chime(o, [349, 440, 523, 698, 880, 1046, 1397], 0.38, 0.15); },
   };

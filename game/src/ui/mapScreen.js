@@ -7,6 +7,7 @@ import { roundedBoxDistance } from '../util/math.js';
 import { iconPath } from './icons.js';
 import { writeLogbook } from './logbook.js';
 import { drawArrow, drawHand, drawLetter, drawMarker, drawRoutes, fromMap, letterMap, nameHand, nameSpot, PORTRAIT, toMap } from './paperMap.js';
+import { lastLines } from '../play/nightSoFar.js';
 import { tallyOf } from './tally.js';
 import { createWays } from './ways.js';
 
@@ -27,6 +28,9 @@ export function createMapScreen(portrait, game) {
   let targets = [];
   const ways = createWays($('map-ways'), { onPick: (way) => { game.nav.choose(way); refresh(); } });
 
+  /** Where the words over the map stand: no name belongs under them. */
+  const panels = () => ['#world-map > header', '#map-ways', '#map-log', '#world-map > nav'].map((query) => document.querySelector(query).getBoundingClientRect()).filter((b) => b.width > 0).map((b) => [b.left - left, b.top - top, b.right - left, b.bottom - top]);
+
   function draw() {
     const { innerWidth: w, innerHeight: h } = window;
     const ratio = Math.min(window.devicePixelRatio, 2);
@@ -43,7 +47,7 @@ export function createMapScreen(portrait, game) {
 
     const { night, nav, hand, troubles, posts, buttons, post, pin } = game;
     const [u, v] = toMap(game.at.x, game.at.z).map((n) => n * fit);
-    const taken = [[u - 26 * fit, v - 26 * fit, u + 26 * fit, v + 26 * fit]];
+    const taken = [...panels(), [u - 34 * fit, v - 34 * fit, u + 34 * fit, v + 34 * fit]];
     // Where her hand can lie: everywhere it could, in thread; where these ways would bring it down, in color.
     const landings = [['ride', nav.ride?.price.shuts], ['quick', hand.going ?? nav.quick?.price.shuts]].filter(([, rest]) => rest);
     for (const rest of HAND_RESTS) if (rest !== hand.rest && !landings.some(([, to]) => to === rest)) drawHand(pen, rest, fit, 3 * fit, '#fff6dd');
@@ -51,7 +55,7 @@ export function createMapScreen(portrait, game) {
     if (!hand.going) taken.push(nameHand(pen, hand.rest, fit, `${roadOf(hand.rest)} is shut`, RED));
     // Where it lay at nightfall is open country now.
     if (hand.rest !== HAND_RESTS[0]) taken.push(nameHand(pen, HAND_RESTS[0], fit, `${roadOf(HAND_RESTS[0])} is open`, '#15766c', [-96, 0]));
-    drawRoutes(pen, nav, fit, 7 * fit);
+    drawRoutes(pen, nav, fit, 11 * fit);
     for (const [way, rest] of landings) taken.push(nameHand(pen, rest, fit, `shuts ${roadOf(rest)}`, HANDS[way]));
 
     targets = [];
@@ -60,7 +64,7 @@ export function createMapScreen(portrait, game) {
     for (const t of marks) {
       const now = t === game.tracked();
       const spot = { x: t.home.x, z: t.home.z + (t.id === 'tickle' ? -16 : 0) };
-      taken.push(nameSpot(pen, spot.x, spot.z, fit, { size: now ? 27 : 21, fill: now ? RED : '#7d4a5a', name: t.title, path: iconPath(t.icon), taken }));
+      taken.push(nameSpot(pen, spot.x, spot.z, fit, { size: now ? 36 : 27, fill: now ? RED : '#7d4a5a', name: t.title, path: iconPath(t.icon), taken }));
       targets.push({ ...spot, r: 30 * fit, act: () => t.id !== 'sigh' && game.track(t.id) });
     }
     for (const p of posts.posts) drawMarker(pen, p.x, p.z, fit, 9 * fit, night.lamps[p.id] ? '#ffd27a' : '#6d5a66');
@@ -68,21 +72,24 @@ export function createMapScreen(portrait, game) {
     for (const sheep of troubles.byId.sheep.flock) if (troubles.byId.sheep.known(sheep)) drawMarker(pen, sheep.x, sheep.z, fit, 10 * fit, '#fffaf0', 's', '#33212f');
     for (const letter of post.carried()) {
       const { x, z, name } = letter.reader;
-      taken.push(nameSpot(pen, x, z, fit, { size: 0, name: `Letter for ${name}`, below: true, taken }));
+      taken.push(nameSpot(pen, x, z, fit, { size: 0, name, below: true, taken }));
       drawLetter(pen, x, z, fit, 17 * fit, pin?.letter === letter.id ? RED : '#7d4a5a');
       targets.push({ x, z, r: 22 * fit, act: () => post.follow(letter) });
     }
     if (pin && !pin.letter) drawMarker(pen, pin.x, pin.z, fit, 14 * fit, '#1f8f84', '×');
     if (game.mode === 'foot') drawMarker(pen, game.bed.x, game.bed.z, fit, 12 * fit, '#1f8f84', 'b');
-    drawArrow(pen, game.at.x, game.at.z, game.at.heading, fit, 27 * fit);
+    drawArrow(pen, game.at.x, game.at.z, game.at.heading, fit, 34 * fit);
     letterMap(pen, fit, night.found, taken);
     pen.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   function refresh() {
-    draw();
     $('map-tally').innerHTML = tallyOf(game);
+    const lines = lastLines(game.night, 3);
+    $('map-log').hidden = lines.length === 0;
+    $('map-log').querySelector('ol').innerHTML = lines.map(({ time, words, moons }) => `<li><time>${time}</time>${words}${moons ? `<b class="${moons > 0 ? 'more' : 'less'}">${moons > 0 ? '+' : '−'}${Math.abs(moons)}</b>` : ''}</li>`).join('');
     ways.step(0, game);
+    draw();
     writeLogbook($('logbook'), game, { follow: (letter) => pick(() => game.post.follow(letter)), track: (t) => pick(() => game.track(t.id)) });
   }
   const pick = (act) => {

@@ -2,6 +2,7 @@
 // wants to cross a sleeping giant to deliver it. Take the letters in any order and carry as many as
 // you like. Each one handed over ties a pennant to the sail-bed, and whoever reads it returns the
 // favour: they mark on your map the lost button they have been walking past for years.
+import { writeDown } from '../play/nightSoFar.js';
 
 /** Who has written to whom. `take` is said as it goes into your satchel, `read` as it is opened. */
 export const LETTERS = [
@@ -60,6 +61,7 @@ export function createNightPost(game) {
 
   function handOver(letter) {
     game.night.post[letter.id] = 'delivered';
+    writeDown(game.night, `Letter to ${letter.reader.name}`);
     letter.reader.talk = 1;
     if (game.pin?.letter === letter.id) game.clearPin();
     game.bed.trim();

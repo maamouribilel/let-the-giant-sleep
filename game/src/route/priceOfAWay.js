@@ -1,8 +1,11 @@
-// What a way will cost before you take it: ride it once in the mind, add up every metre she would feel,
-// and say how long it takes, how many of her moons it costs, and which road her hand would shut.
+// What a way will cost before you take it, and what it is good for: ride it once in the mind, add up every
+// metre she would feel, and say how long it takes, whether the clock strikes first, how many of her moons
+// are gone by then, which road her hand would shut and which it would open, and what there is to find.
+import { clockTime, hourName, hourOf, moonsForStrikes, strikesIn } from '../giant/clockStrikes.js';
 import { reachFor, runsUnder } from '../giant/handShutsRoads.js';
+import { whatYouPass } from './whatYouPass.js';
 import { roadOf } from '../giant/sevenHandRests.js';
-import { feltBy, REACH_COSTS, RESTLESS, RIDE_COSTS, SETTLES, stirredBy } from '../giant/noiseStirsHer.js';
+import { feltBy, REACH_COSTS, RIDE_COSTS, SETTLES, stirredBy } from '../giant/noiseStirsHer.js';
 
 /** How fast the bed usually goes, and Pim, in metres a second. */
 const ROLLING = 17;
@@ -17,14 +20,24 @@ export function secondsFor(points, { riding, surfaceAt }) {
   return seconds;
 }
 
-/** What she does about it, in a few words: her hand shuts a road, or she has no moons left to spend. */
-const outcome = (cost, stir, rest) => (stir.moons < cost ? 'she turns over!' : `shuts ${roadOf(rest)}`);
+/** How a way that does not wake her leaves her, by the most it stirs her, out of 100. */
+const HALF = 40;
+const NEARLY = 72;
 
-/** { seconds, moons, stirs, shuts, words }: what a way asks of you, and of her. */
-export function priceOfAWay(route, { stir, riding, hand, surfaceAt }) {
-  if (route.ride) return { seconds: route.seconds, moons: RIDE_COSTS, stirs: 100, shuts: route.rest, words: outcome(RIDE_COSTS, stir, route.rest) };
-  const seconds = secondsFor(route.points, { riding, surfaceAt });
-  if (hand.going && runsUnder(route, hand.lies)) return { seconds, moons: 0, stirs: 100, shuts: hand.going, shut: true, words: 'her hand falls on it' };
+/** { seconds, moons, shuts, shut, words, finds }: what a way asks of you and of her, and what it has for you. `things` is all there is left to find. */
+export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, things }) {
+  const seconds = route.ride ? route.seconds : secondsFor(route.points, { riding, surfaceAt });
+  const struck = moonsForStrikes(night, strikesIn(night, seconds));
+  const finds = whatYouPass(route.ride ? [...route.points, ...route.after] : route.points, things);
+  const lies = hand.going ?? hand.rest;
+  /** `noise` is the moons it costs her to be woken by this way, and `rest` where her hand ends up. */
+  const bill = (noise, rest, calm) => {
+    const moons = noise + struck;
+    const words = moons > stir.moons ? 'she turns over!' : rest ? `shuts ${roadOf(rest)}, opens ${roadOf(lies)}` : struck > 0 ? `strikes ${hourName(hourOf(night.seconds) + 1)}` : calm;
+    return { seconds, moons, shuts: rest, words, finds };
+  };
+  if (route.ride) return bill(RIDE_COSTS, route.rest);
+  if (hand.going && runsUnder(route, hand.lies)) return { ...bill(0, hand.going), shut: true, words: 'her hand falls on it' };
   let level = hand.going ? 0 : stir.level;
   let most = level;
   let [x, z, weight] = [0, 0, 0];
@@ -38,11 +51,7 @@ export function priceOfAWay(route, { stir, riding, hand, surfaceAt }) {
     x += p.x * felt;
     z += p.z * felt;
     weight += felt;
-    if (level < 100) continue;
-    const shuts = reachFor(x / weight, z / weight, hand.going ?? hand.rest);
-    return { seconds, moons: REACH_COSTS, stirs: 100, shuts, words: outcome(REACH_COSTS, stir, shuts) };
+    if (level >= 100) return bill(REACH_COSTS, reachFor(x / weight, z / weight, lies));
   }
-  const stirs = Math.round(most);
-  if (route.loud <= 24 || stirs < 12) return { seconds, moons: 0, stirs, shuts: null, words: 'she sleeps on' };
-  return { seconds, moons: 0, stirs, shuts: null, words: stirs > RESTLESS ? 'go gently: she stirs' : 'she sleeps on' };
+  return bill(0, null, most > NEARLY ? 'nearly wakes her' : most > HALF ? 'half wakes her' : `there by ${clockTime(night.seconds + seconds)}`);
 }

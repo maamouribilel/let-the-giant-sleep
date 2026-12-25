@@ -4,7 +4,7 @@
 import { BED } from '../giant/anatomy.js';
 import { clamp, roundedBoxDistance } from '../util/math.js';
 import { heightAtRest, kindAt, SURFACES, FELT } from '../world/land.js';
-import { trunksNear } from '../world/flora.js';
+import { solidThings, trunksNear } from '../world/flora.js';
 
 const CELL = 8;
 const COLS = 200;
@@ -18,10 +18,14 @@ const loudness = new Float32Array(COLS * ROWS);
 const pace = new Float32Array(COLS * ROWS);
 const felt = new Uint8Array(COLS * ROWS);
 const crowded = new Uint8Array(COLS * ROWS);
+/** Where her hand is about to come down: nobody should be sent that way. */
+const falling = new Uint8Array(COLS * ROWS);
+const UNDER_HER_HAND = 24;
 const open = new Uint8Array(COLS * ROWS);
 /** For each cell and step, the steepest short climb along that step. The grid is coarse; banks are not. */
 const climbs = new Float32Array(COLS * ROWS * STEPS.length);
 const TREAD = 2.7;
+let solid = [];
 
 /** The steepest short climb, rise over run, on the straight line from one point to another. */
 export function steepestClimb(ax, az, bx, bz) {
@@ -39,12 +43,29 @@ export function steepestClimb(ax, az, bx, bz) {
   return worst;
 }
 
+/** Things as solid as houses, from this size up, and how wide a berth a way gives them. */
+const SOLID = 3;
+const BERTH = 3;
+/** As good as a cliff. */
+const WALL = 9;
+/** Whether the straight line from one point to another runs into one of `things`. */
+function walled(things, ax, az, bx, bz) {
+  const [dx, dz] = [bx - ax, bz - az];
+  const long = dx * dx + dz * dz || 1;
+  return things.some((t) => {
+    const along = clamp(((t.x - ax) * dx + (t.z - az) * dz) / long, 0, 1);
+    return Math.hypot(ax + dx * along - t.x, az + dz * along - t.z) < t.r + BERTH;
+  });
+}
+const around = (things, x, z) => things.filter((t) => Math.abs(t.x - x) < 40 && Math.abs(t.z - z) < 40);
+
 /** What a metre costs on top for being steep. Over 1.1 the bed is only just climbing: a last resort. */
 const hill = (steep) => (steep > 0.55 ? (steep - 0.55) * 6 : 0) + (steep > 1.1 ? 12 + (steep - 1.1) * 40 : 0);
 
 /** Read the land once it has been surveyed, and again when part of it, `box` on the plan, has changed. */
 export function preparePlanner(box = [MIN_X, MIN_Z, -MIN_X, -MIN_Z]) {
   const [c0, r0, c1, r1] = box.map((v, i) => Math.round((v - (i % 2 ? MIN_Z : MIN_X)) / CELL) + (i < 2 ? -3 : 3));
+  solid = solidThings(SOLID);
   for (let r = Math.max(0, r0); r < Math.min(ROWS, r1); r += 1) {
     for (let c = Math.max(0, c0); c < Math.min(COLS, c1); c += 1) {
       const k = r * COLS + c;
@@ -58,15 +79,26 @@ export function preparePlanner(box = [MIN_X, MIN_Z, -MIN_X, -MIN_Z]) {
       open[k] = roundedBoxDistance(x, z, BED.halfX, BED.halfZ, BED.corner) < -14 ? 1 : 0;
       crowded[k] = 0;
       for (const t of trunksNear(x, z)) if (Math.hypot(t.x - x, t.z - z) < t.r + 4) crowded[k] = 1;
-      if (open[k]) for (let s = 0; s < STEPS.length; s += 1) climbs[k * STEPS.length + s] = steepestClimb(x, z, x + STEPS[s].c * CELL, z + STEPS[s].r * CELL);
+      if (!open[k]) continue;
+      const near = around(solid, x, z);
+      for (let s = 0; s < STEPS.length; s += 1) {
+        const [bx, bz] = [x + STEPS[s].c * CELL, z + STEPS[s].r * CELL];
+        climbs[k * STEPS.length + s] = near.length > 0 && walled(near, x, z, bx, bz) ? WALL : steepestClimb(x, z, bx, bz);
+      }
     }
   }
 }
 
+/** Her hand is on its way down, and `lies(x, z)` says how high it will be: keep every way out from under it. Null: it has landed. */
+export function keepFromUnder(lies) {
+  for (let k = 0; k < falling.length; k += 1) falling[k] = lies && open[k] && lies(MIN_X + (k % COLS) * CELL, MIN_Z + Math.floor(k / COLS) * CELL) > 0.5 ? 1 : 0;
+}
+
 /** Price of one metre for each way of going. */
 function price(k, quick) {
-  if (felt[k]) return quick ? 0.86 : 0.42;
-  const soft = 1 / pace[k] + (crowded[k] ? 1.6 : 0);
+  const under = falling[k] * UNDER_HER_HAND;
+  if (felt[k]) return (quick ? 0.86 : 0.42) + under;
+  const soft = 1 / pace[k] + (crowded[k] ? 1.6 : 0) + under;
   return quick ? soft : soft + loudness[k] * 7 + 0.25;
 }
 
@@ -166,6 +198,8 @@ export function planRoute(ax, az, bx, bz, quick) {
   const least = quick ? 0.8 : 0.42;
   // Set out from the very spot, not from the nearest crossing of the grid: there may be a bank between.
   const height = heightAtRest(ax, az);
+  // Right beside a wall there may be no room for a berth: then only what is truly in the way counts.
+  const near = around(solid, ax, az).filter((t) => Math.hypot(t.x - ax, t.z - az) > t.r + BERTH);
   for (let dr = -REACH; dr <= REACH; dr += 1) {
     for (let dc = -REACH; dc <= REACH; dc += 1) {
       const n = start + dr * COLS + dc;
@@ -174,7 +208,7 @@ export function planRoute(ax, az, bx, bz, quick) {
       const z = MIN_Z + (ar + dr) * CELL;
       const away = Math.hypot(x - ax, z - az);
       const slope = away > 0.5 ? (levels[n] - height) / away : 0;
-      const steep = Math.max(Math.abs(slope) * 0.8, steepestClimb(ax, az, x, z));
+      const steep = walled(near, ax, az, x, z) ? WALL : Math.max(Math.abs(slope) * 0.8, steepestClimb(ax, az, x, z));
       cost[n] = away * (price(n, quick) + hill(steep) + Math.max(0, slope) * (quick ? 1.3 : 0.7));
       from[n] = -1;
       heap.push(cost[n] + Math.hypot(ac + dc - bc, ar + dr - br) * CELL * least, n);

@@ -37,7 +37,7 @@ export function createSleepEye() {
       if (moons !== game.night.moons) {
         moons = game.night.moons;
         $('moons').innerHTML = Array.from({ length: MOONS }, (_, i) => `<span class="${i < moons ? 'have' : ''}">${icon('moon')}</span>`).join('');
-        $('moons-deep').textContent = `${moons} ${moons === 1 ? 'moon' : 'moons'} deep`;
+        $('moons-deep').textContent = `${moons} ${moons === 1 ? 'moon' : 'moons'} of sleep`;
       }
       $('sleep').className = level > 60 ? 'restless' : level > 26 ? 'dozing' : '';
     },
