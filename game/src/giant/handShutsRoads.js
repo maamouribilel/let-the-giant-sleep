@@ -30,3 +30,9 @@ export const TURNS = 3.1;
 export const OVER = 4.7;
 export const FALLS = 6;
 export const LANDS = 6.6;
+
+/** An itch she slaps at. But with somebody aboard she is gentle: how fast these moments go by on each stretch of the way. */
+const [ACROSS, HOVERS, SETS_DOWN] = [0.55, 1.7, 0.4];
+export const gently = (t) => (t < TURNS ? 1 : t < OVER ? ACROSS : t < FALLS ? HOVERS : SETS_DOWN);
+/** So long a ride on it takes, from lifting off to stepping down. */
+export const RIDE_LASTS = TURNS + LINGERS + (OVER - TURNS) / ACROSS + (FALLS - OVER) / HOVERS + (LANDS - FALLS) / SETS_DOWN;

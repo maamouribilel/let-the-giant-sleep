@@ -21,7 +21,7 @@ const set = (id, text) => {
 /** What stands under the picture while she holds you up before her face, and how big the full moon is. */
 const TUNE_WORDS = {
   waits: 'Face to face. Hold <kbd>F</kbd> to hum, and let go when the moon is <b>full</b>',
-  hums: 'Let go when the moon is <b>full</b>',
+  hums: 'Hum her one moon deeper: let go when it is <b>full</b>',
   hushed: 'She sighs, and sleeps <b>one moon deeper</b>',
   soon: 'Too soon. She only sniffs',
   late: 'Too late. She only sniffs',

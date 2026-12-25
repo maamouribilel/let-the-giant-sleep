@@ -21,13 +21,15 @@ function draw(open) {
   $('eye-lashes').setAttribute('d', lashes);
 }
 
-/** What to call it: how loud the night is to her, or while all is quiet, how deep she sleeps. */
-function nameOf({ hand, stir, night }) {
+/** How loud the night is to her just now. */
+function nameOf({ hand, stir }) {
   if (hand.going) return 'She itches!';
   if (stir.level > 60) return 'She is stirring!';
-  if (stir.level > 26) return 'Half asleep';
-  return night.done ? 'Fast asleep' : `${night.moons} ${night.moons === 1 ? 'moon' : 'moons'} of sleep`;
+  return stir.level > 26 ? 'Half asleep' : 'Fast asleep';
 }
+
+/** How deep she still sleeps: five little moons, some of them out, and the same in words. */
+const depthOf = (moons) => `${Array.from({ length: MOONS }, (_, i) => `<span class="${i < moons ? 'have' : ''}">${icon('moon')}</span>`).join('')}<em>${moons} ${moons === 1 ? 'moon' : 'moons'} left</em>`;
 
 export function createSleepEye() {
   let open = 0;
@@ -44,7 +46,7 @@ export function createSleepEye() {
       if (name !== shown) $('stir-name').textContent = shown = name;
       if (moons !== night.moons) {
         moons = night.moons;
-        $('moons').innerHTML = Array.from({ length: MOONS }, (_, i) => `<span class="${i < moons ? 'have' : ''}">${icon('moon')}</span>`).join('');
+        $('moons').innerHTML = depthOf(moons);
       }
       $('sleep').className = level > 60 ? 'restless' : level > 26 ? 'dozing' : '';
     },

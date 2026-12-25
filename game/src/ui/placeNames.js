@@ -9,7 +9,7 @@ import { HALL_CLOCK } from '../world/bedsideThings.js';
 import { PLACES } from '../world/landmarks.js';
 
 /** Flags up at once; high over the ground, on a bedpost or under the seed, there is more to see. */
-const MOST = 4;
+const MOST = 6;
 const MOST_ALOFT = 9;
 /** How many are thought of, since some will stand in each other's way. */
 const THOUGHT_OF = 12;
@@ -20,11 +20,16 @@ const ROOM = 9;
 /** For so long after her hand has come down, the road it has freed is flagged; the one it shut, only from near. */
 const NEWS = 40;
 const NEAR_HAND = 260;
-/** The clock is flagged in the last minute before it strikes. */
-const LAST_MINUTE = 60;
+/** The clock is flagged when it is soon to strike: time enough still to settle something, or to take the quick way. */
+const SOON = 90;
 /** Things that stand up off the land: how high to stick their flags. */
 const TALL = { wool: 62, book: 62, spectacles: 58, blocks: 82, slippers: 34, reel: 50, nightLight: 56, thimble: 42, comb: 58, top: 66, cocoa: 66 };
 const POST_TOP = 128;
+/** Her sleeping face: the middle of it, and how far it reaches up from there. */
+const FACE = { x: -520, y: 118, z: 26, r: 92 };
+/** The sail over the bed, and the seed over Pim: how high the middle of it is, and how far it reaches to each side. */
+const SAIL = { up: 4.1, half: 2.2 };
+const SEED = { up: 3.5, half: 2.3 };
 const isAloft = ({ mode, at, pim }) => mode === 'foot' && (pim.gliding || at.y - heightAt(at.x, at.z) > ALOFT);
 const isPost = (place) => place.id.includes('East') || place.id.includes('West');
 
@@ -52,7 +57,12 @@ function aboutHerHand({ hand, night, at }) {
   if (hand.going || (rest && shown > 0.3)) {
     const to = hand.going ?? rest;
     const [x, z] = handToPlan(to, 88, 4);
-    return [{ id: 'itch', kind: 'itch', name: hand.going ? 'Her hand lands here' : 'She will reach here', x, z, words: `shuts ${roadOf(to)}` }];
+    const flags = [{ id: 'itch', kind: 'itch', name: hand.going ? 'Her hand lands here' : 'She will reach here', x, z, words: `shuts ${roadOf(to)}` }];
+    if (hand.going) {
+      const [a, b] = palmOf(hand.rest);
+      flags.push({ id: 'open', kind: 'open', name: `${roadOf(hand.rest)} is open`, x: a, z: b, words: '' });
+    }
+    return flags;
   }
   const flags = [];
   const [x, z] = palmOf(hand.rest);
@@ -90,7 +100,7 @@ export function createPlaceNames() {
     const chosen = goal && away(goal) > 14 ? [{ id: 'goal', kind: 'goal', name: goal.name, x: goal.x, z: goal.z }] : [];
     chosen.push(...aboutHerHand(game));
     const left = untilStrike(night.seconds);
-    if (left < LAST_MINUTE && !sleepsThrough(night)) {
+    if (left < SOON && !sleepsThrough(night)) {
       spot.set(HALL_CLOCK.x, HALL_CLOCK.y + 146, HALL_CLOCK.z);
       if (!hidden(position, spot)) chosen.push({ ...HALL_CLOCK, kind: 'clock', name: `Strikes ${hourName(hourOf(night.seconds) + 1)} in ${formatClock(left)}`, words: 'costs a moon' });
     }
@@ -112,14 +122,26 @@ export function createPlaceNames() {
     flags.forEach((flag, i) => { flag.place = chosen[i] ?? null; });
   }
 
-  /** Where the open seed is on the glass, while Pim hangs under it: as a box, and no flag goes on it. */
-  function seedOnGlass({ pim, chase: { eye, yaw } }, w, h) {
-    if (!pim.gliding) return [];
-    spot.set(pim.x, pim.y + 3.5, pim.z).project(eye);
+  /** What carries you, on the glass: the open seed with Pim under it, or the bed with its sail. As a box, and no flag goes on it. */
+  function carrierOnGlass({ mode, pim, bed, chase: { eye, yaw } }, w, h) {
+    const riding = mode === 'bed' || mode === 'fly';
+    if (!riding && !pim.gliding) return [];
+    const [of, up, half, over, under] = riding ? [bed, SAIL.up, SAIL.half, 1.25, 1.9] : [pim, SEED.up, SEED.half, 0.5, 1];
+    spot.set(of.x, of.y + up, of.z).project(eye);
     const [x, y] = [(spot.x * 0.5 + 0.5) * w, (0.5 - spot.y * 0.5) * h];
-    spot.set(pim.x - Math.cos(yaw) * 2.3, pim.y + 3.5, pim.z + Math.sin(yaw) * 2.3).project(eye);
+    spot.set(of.x - Math.cos(yaw) * half, of.y + up, of.z + Math.sin(yaw) * half).project(eye);
     const wide = Math.abs((spot.x * 0.5 + 0.5) * w - x);
-    return [[x - wide, y - wide * 0.5, x + wide, y + wide]];
+    return [[x - wide, y - wide * over, x + wide, y + wide * under]];
+  }
+
+  /** Her face on the glass, as a box. It needs no name, and no flag goes on it but that of the place you are bound for. */
+  function faceOnGlass({ chase: { eye } }, w, h) {
+    spot.set(FACE.x, FACE.y, FACE.z).project(eye);
+    if (spot.z > 1) return [];
+    const [x, y] = [(spot.x * 0.5 + 0.5) * w, (0.5 - spot.y * 0.5) * h];
+    spot.set(FACE.x, FACE.y + FACE.r, FACE.z).project(eye);
+    const r = y - (0.5 - spot.y * 0.5) * h;
+    return [[x - r, y - r, x + r, y + r * 0.75]];
   }
 
   return {
@@ -132,7 +154,9 @@ export function createPlaceNames() {
       }
       const { eye } = game.chase;
       const { innerWidth: w, innerHeight: h } = window;
-      const taken = [...boxes, ...seedOnGlass(game, w, h)];
+      const taken = [...boxes, ...carrierOnGlass(game, w, h)];
+      const face = faceOnGlass(game, w, h);
+      const clash = (box) => (b) => box[2] > b[0] && box[0] < b[2] && box[3] > b[1] && box[1] < b[3];
       const most = isAloft(game) ? MOST_ALOFT : MOST;
       let up = 0;
       for (const flag of flags) {
@@ -163,7 +187,7 @@ export function createPlaceNames() {
         const x = clamp(at, flag.half + 12, w - flag.half - 12);
         const top = hangs ? y + POLE : y - POLE - flag.tall;
         const box = [x - flag.half - ROOM, top - ROOM, x + flag.half + ROOM, top + flag.tall + ROOM];
-        if (box[1] < 0 || box[3] > h || taken.some((b) => box[2] > b[0] && box[0] < b[2] && box[3] > b[1] && box[1] < b[3])) continue;
+        if (box[1] < 0 || box[3] > h || taken.some(clash(box)) || (place.kind !== 'goal' && face.some(clash(box)))) continue;
         taken.push(box);
         up += 1;
         el.style.display = '';

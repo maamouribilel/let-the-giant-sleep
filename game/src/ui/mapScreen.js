@@ -14,6 +14,8 @@ import { createWays } from './ways.js';
 const $ = (id) => document.getElementById(id);
 /** How much of the portrait's height has to be seen: the whole bed, edge to edge. */
 const HER_HEIGHT = 796;
+/** What the bar at the foot of the map stands for, in metres. */
+const SCALE_BAR = 250;
 const RED = '#c23a3a';
 const HANDS = { quick: 'rgba(224, 92, 10, 0.72)', ride: 'rgba(124, 84, 196, 0.76)' };
 
@@ -37,6 +39,7 @@ export function createMapScreen(portrait, game) {
     fit = Math.min(w / PORTRAIT.width, h / HER_HEIGHT);
     left = (w - PORTRAIT.width * fit) / 2;
     top = h / 2 - toMap(0, 0)[1] * fit;
+    $('map-scale').firstChild.style.width = `${((toMap(SCALE_BAR, 0)[0] - toMap(0, 0)[0]) * fit).toFixed(1)}px`;
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     pen.fillStyle = '#e9e0d4';

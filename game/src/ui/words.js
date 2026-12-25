@@ -16,6 +16,8 @@ export function createWords() {
   let bannerFor = 0;
   let headlineFor = 0;
   const queue = [];
+  /** The name of the night has its moment first: a place you have just found can wait for it. */
+  const waits = (kind) => kind === 'place' && headlineFor > 0;
 
   const words = {
     /** Whether a banner is up: names in the world keep out of its way. */
@@ -40,7 +42,7 @@ export function createWords() {
       setTimeout(() => el.remove(), 2600);
     },
     banner(title, line, kind = '') {
-      if (bannerFor > 0.8 && kind !== 'warning') queue.push([title, line, kind]);
+      if ((bannerFor > 0.8 || waits(kind)) && kind !== 'warning') queue.push([title, line, kind]);
       else words.raise(title, line, kind);
     },
     raise(title, line, kind) {
@@ -74,7 +76,7 @@ export function createWords() {
       bannerFor -= dt;
       if (bannerFor <= 0) {
         $('banner').hidden = true;
-        if (queue.length > 0) words.raise(...queue.shift());
+        if (queue.length > 0 && !waits(queue[0][2])) words.raise(...queue.shift());
       }
     },
   };

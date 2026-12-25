@@ -7,6 +7,7 @@ import { priceOfAWay, secondsFor } from '../route/priceOfAWay.js';
 import { createRide, planRide } from '../route/rideHerHand.js';
 import { createNightPost } from '../errands/nightPost.js';
 import { createTroubles } from '../troubles/fiveTroubles.js';
+import { whatYouPass } from '../route/whatYouPass.js';
 import { createGettingAbout } from './gettingAbout.js';
 import { createHallClock } from './hallClock.js';
 import { createWithinReach } from './withinReach.js';
@@ -74,7 +75,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     trail: createTrail(scene),
     planner,
     rideTo: (x, z, goal) => planRide(x, z, goal, { hand, plan: (...ends) => planner.planRoute(...ends, true), secondsOf: (points) => secondsFor(points, { riding: riding(), surfaceAt }) }),
-    priceOf: (route) => priceOfAWay(route, { stir, riding: riding(), hand, surfaceAt, night, things: stillToFind(game) }),
+    priceOf: (route) => priceOfAWay(route, { stir, riding: riding(), hand, surfaceAt, night, finds: whatYouPass(route.ride ? [...route.points, ...route.after] : route.points, stillToFind(game)) }),
   });
   game.ride = createRide(game);
   /** Told of every part of the map that is no longer as it was: the page paints those again. */
@@ -218,7 +219,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
     // Pose, then look.
     about.pose(dt, time, smoothstep(1.6, 3.4, world.evening.position));
-    chase.step(dt, { ...game.at, mode: about.shot }, input.takeLook());
+    chase.step(dt, { ...game.at, mode: about.shot, awe: hand.going !== null && game.mode !== 'carried' }, input.takeLook());
     if (!night.done) leaveTracks(night, game.at);
     speedLines.step(dt, bed, game.mode === 'bed' || game.mode === 'fly', game.mode === 'fly');
     game.motes.step(dt, game.at, viewHeight);

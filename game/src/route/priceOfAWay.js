@@ -3,7 +3,6 @@
 // are gone by then, which road her hand would shut and which it would open, and what there is to find.
 import { hourName, hourOf, moonsForStrikes, strikesIn } from '../giant/clockStrikes.js';
 import { reachFor, runsUnder } from '../giant/handShutsRoads.js';
-import { whatYouPass } from './whatYouPass.js';
 import { roadOf } from '../giant/sevenHandRests.js';
 import { feltBy, REACH_COSTS, RIDE_COSTS, SETTLES, stirredBy } from '../giant/noiseStirsHer.js';
 
@@ -26,13 +25,12 @@ const NEARLY = 72;
 
 /**
  * { seconds, moons, shuts, shut, pays, gets }: what a way takes, from you and from her, and what it is good for.
- * `pays` and `gets` are the words on its tag, on top of the seconds and the moons. `things` is all there is left to find.
+ * `pays` and `gets` are the words on its tag, on top of the seconds and the moons. `finds` says what lies along it.
  */
-export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, things }) {
+export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, finds }) {
   const seconds = route.ride ? route.seconds : secondsFor(route.points, { riding, surfaceAt });
   const struck = moonsForStrikes(night, strikesIn(night, seconds));
   const lies = hand.going ?? hand.rest;
-  const finds = whatYouPass(route.ride ? [...route.points, ...route.after] : route.points, things);
   /** `noise` is the moons it costs her to be woken by this way, `rest` where her hand ends up, `calm` what is left to say if she sleeps on. */
   const bill = (noise, rest, calm) => {
     const moons = noise + struck;
@@ -40,7 +38,11 @@ export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, thing
     if (rest) return { seconds, moons, shuts: rest, pays: `shuts ${roadOf(rest)}`, gets: `opens ${roadOf(lies)}` };
     return { seconds, moons, shuts: null, pays: struck > 0 ? `strikes ${hourName(hourOf(night.seconds) + 1)}` : calm, gets: finds };
   };
-  if (route.ride) return bill(RIDE_COSTS, route.rest);
+  if (route.ride) {
+    const price = bill(RIDE_COSTS, route.rest);
+    // Face to face with her, a hum let go in time wins one of those moons back.
+    return { ...price, gets: price.gets && `${price.gets}, hum for +1` };
+  }
   if (hand.going && runsUnder(route, hand.lies)) return { ...bill(0, null, ''), shut: true, pays: 'her hand falls on it', gets: '' };
   let level = hand.going ? 0 : stir.level;
   let most = level;

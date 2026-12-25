@@ -1,12 +1,17 @@
 // The camera. It walks over Pim's shoulder, falls back behind the bed as it gathers speed, and opens its lens the
 // faster you go. Stand still, and it does the opposite: it steps back and puts in a long lens, so that whatever is
-// far off comes up large behind you. The mouse always has the last word.
+// far off comes up large behind you. When she lifts her hand it opens wide, to take in the whole of her arm. The mouse
+// always has the last word.
 import * as THREE from 'three';
 import { angleDelta, clamp, damp, lerp, smoothstep } from '../util/math.js';
 import { trunksNear } from '../world/flora.js';
 import { heightAt } from '../world/land.js';
 
-/** For each way of getting about: metres back through a plain lens, how high over the feet it looks, the lens (in degrees), and the one it puts in at rest. `out` is how far over your head it looks, when what is underfoot is not what there is to see. */
+/**
+ * For each way of getting about: metres back through a plain lens, how high over the feet it looks, the lens (in
+ * degrees), and the one it puts in at rest. `out` is how far over your head it looks, when what is underfoot is not
+ * what there is to see. `low` is how far down in the picture your feet may come: 1 is its lower edge.
+ */
 const FRAMES = {
   foot: { back: 7.4, over: 1.7, lens: 54, rest: 44 },
   bed: { back: 10.6, over: 2.7, lens: 56, rest: 46 },
@@ -14,8 +19,9 @@ const FRAMES = {
   glide: { back: 12, over: 2.5, lens: 56 },
   lift: { back: 11, over: 1.7, lens: 56 },
   air: { back: 15, over: 1.7, lens: 60 },
-  carried: { back: 16.5, over: 2.6, lens: 56, out: 4.2 },
+  carried: { back: 16.5, over: 2.6, lens: 56, out: 4.2, low: 0.72 },
 };
+const LOW = 0.9;
 /** Through the plain lens a frame is as wide as it always was; a longer one stands further back, and Pim stays as big as they are. */
 const PLAIN = 58;
 const half = (degrees) => Math.tan((degrees * Math.PI) / 360);
@@ -62,6 +68,8 @@ export function createChaseCamera() {
   let still = 0;
   let rest = 0;
   let gaze = 0;
+  /** Seconds on her hand so far. */
+  let carried = 0;
   let fresh = true;
   let glance = null;
   let swoop = null;
@@ -110,10 +118,11 @@ export function createChaseCamera() {
       if (glance.left <= 0) glance = null;
     }
     if (mode === 'carried') {
-      // Up on her hand, look where its fingers point, from high enough to see over the knuckles.
+      // Up on her hand, look where its fingers point, from high enough to see over the knuckles: first climb over
+      // her arm, then swing round behind it.
       const back = smoothstep(0.6, 1.6, chase.idle);
-      ease('yaw', heading, 3.4 * back, dt);
-      ease('pitch', 0.48, 2.2 * back, dt);
+      ease('pitch', 0.48, 5 * back, dt);
+      ease('yaw', heading, lerp(0.5, 3.4, smoothstep(0.3, 1.2, carried)) * back, dt);
     } else if ((mode === 'bed' || mode === 'fly') && pace > 2.5) {
       const back = smoothstep(0.7, 2.2, chase.idle) * smoothstep(2, 9, pace);
       ease('yaw', speed < -1 ? heading + Math.PI : heading, 3.1 * back, dt);
@@ -141,7 +150,14 @@ export function createChaseCamera() {
     return raise;
   }
 
-  /** `who` is { x, y, z, heading, speed, mode }: `mode` is one of the FRAMES. */
+  /** The highest point over your head it may look at from where it hangs, if your feet are to stay in the picture. */
+  function highestLook(feet, low) {
+    const away = Math.hypot(eye.position.x - target.x, eye.position.z - target.z);
+    const down = Math.atan2(eye.position.y - feet, away);
+    return eye.position.y - away * Math.tan(down - Math.atan(low * half(lens)));
+  }
+
+  /** `who` is { x, y, z, heading, speed, mode, awe }: `mode` is one of the FRAMES, `awe` is set while her hand is in the air. */
   chase.step = (dt, who, look) => {
     chase.idle += dt;
     if (Math.abs(look.x) + Math.abs(look.y) > 0.5) {
@@ -153,11 +169,12 @@ export function createChaseCamera() {
 
     const frame = FRAMES[who.mode];
     const pace = Math.abs(who.speed);
-    still = pace < 0.4 && frame.rest ? still + dt : 0;
+    carried = who.mode === 'carried' ? carried + dt : 0;
+    still =pace < 0.4 && frame.rest && !who.awe ? still + dt : 0;
     rest = damp(rest, smoothstep(0.6, 2.4, still) * smoothstep(0.55, 1, clear), still > 0 ? 1.5 : 3.4, dt);
     if (!fresh) turn(dt, who, pace);
 
-    const open = frame.lens + smoothstep(10, 34, pace) * 14;
+    const open = frame.lens + smoothstep(10, 34, pace) * 14 + (who.awe ? 3 : 0);
     const wantLens = lerp(open, frame.rest ?? open, rest);
     lens = fresh ? wantLens : damp(lens, wantLens, who.mode === 'carried' ? 1.6 : 3, dt);
     const far = (frame.back + (who.mode === 'bed' ? pace * 0.13 : 0)) * chase.zoom;
@@ -165,16 +182,17 @@ export function createChaseCamera() {
     const back = distance * stepBack(lens);
 
     want.set(who.x, who.y + frame.over, who.z);
-    if (fresh || target.distanceTo(want) > 30) target.copy(want);
+    // Her hand is faster than any camera: up there it is tied to it.
+    if (fresh || carried > 0.5 || target.distanceTo(want) > 30) target.copy(want);
     else {
-      const tied = who.mode === 'carried' ? 60 : 16;
+      const tied = lerp(16, 60, carried / 0.5);
       target.x = damp(target.x, want.x, tied, dt);
       target.z = damp(target.z, want.z, tied, dt);
-      target.y = damp(target.y, want.y, who.mode === 'carried' ? 60 : who.mode === 'air' ? 9 : 7, dt);
+      target.y = damp(target.y, want.y, carried ? tied : who.mode === 'air' ? 9 : 7, dt);
     }
 
-    // On foot Pim walks a little left of the middle, and at rest stands further aside, to leave the view to the view.
-    const wantAside = (who.mode === 'foot' ? lerp(0.6, 0.35, rest) : who.mode === 'glide' ? 2.4 : 0) * chase.zoom;
+    // On foot Pim walks a little left of the middle, to leave the view to the view.
+    const wantAside = (who.mode === 'foot' ? 0.6 * (1 - rest) : who.mode === 'glide' ? 2.4 : 0) * chase.zoom;
     aside = fresh ? wantAside : damp(aside, wantAside, 2.4, dt);
     const flat = Math.cos(chase.pitch) * back;
     const sideX = -Math.cos(chase.yaw) * aside;
@@ -196,7 +214,8 @@ export function createChaseCamera() {
     chase.shake = Math.max(0, chase.shake - dt * 1.1);
     const s = chase.shake * chase.shake * 0.7;
     const now = performance.now() / 1000;
-    lookAt.set(target.x + sideX + Math.sin(now * 47) * s, target.y + gaze + Math.sin(now * 53 + 1) * s, target.z + sideZ + Math.sin(now * 41 + 2) * s);
+    const lookY = Math.min(target.y + gaze, highestLook(target.y - frame.over, frame.low ?? LOW));
+    lookAt.set(target.x + sideX + Math.sin(now * 47) * s, lookY + Math.sin(now * 53 + 1) * s, target.z + sideZ + Math.sin(now * 41 + 2) * s);
     eye.lookAt(lookAt);
     let shown = lens;
     if (swoop) {

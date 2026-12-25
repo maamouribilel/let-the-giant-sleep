@@ -1,14 +1,14 @@
-// The ways side by side, one line each: how long it takes, what it costs her in moons, and what comes of it, which
-// is a road her hand will shut, or something there is to find. Press 1, 2 or 3, or click. The same lines stand on
-// the glass and on the map. On the glass, once you are well under way, only the one you are following stays up.
+// The ways side by side: how long each takes, what it costs her in moons, and under that what comes of it, for
+// worse and for better: the road her hand will shut and the one it frees, the clock, what there is to find.
+// Press 1, 2 or 3, or click. The same lines stand on the glass and on the map. On the glass, once you are well
+// under way, only the one you are following stays up.
 import { WAYS } from '../route/threeWays.js';
 import { formatClock } from '../util/math.js';
-import { icon } from './icons.js';
 
 const NAMES = { quiet: 'Quiet way', quick: 'Quick way', ride: 'Ride her hand' };
 const COUNTED = ['', 'One way', 'Two ways', 'Three ways'];
 const TUCK_AFTER = 6;
-const moonsOf = (n) => (n === 0 ? 'free' : `−${n}${icon('moon')}`);
+const moonsOf = (n) => (n === 0 ? 'free' : `−${n} ${n === 1 ? 'moon' : 'moons'}`);
 
 /** Lines in `panel`. `onPick(way)` hears of clicks; `tucks` puts the ways not taken away while you ride. */
 export function createWays(panel, { onPick, tucks = false }) {
@@ -18,11 +18,11 @@ export function createWays(panel, { onPick, tucks = false }) {
     const line = document.createElement('button');
     line.type = 'button';
     line.className = way;
-    line.innerHTML = `<kbd>${i + 1}</kbd><span>${NAMES[way]}</span><strong></strong><small></small><em></em>`;
+    line.innerHTML = `<kbd>${i + 1}</kbd><span>${NAMES[way]}</span><strong></strong><small></small><em><i></i> <b></b></em>`;
     line.addEventListener('click', () => onPick(way));
     panel.append(line);
-    const [time, moons, then] = ['strong', 'small', 'em'].map((part) => line.querySelector(part));
-    return { way, line, time, moons, then, cost: -1 };
+    const [time, moons, worse, better] = ['strong', 'small', 'i', 'b'].map((part) => line.querySelector(part));
+    return { way, line, time, moons, worse, better };
   });
   let since = 0;
   let last = '';
@@ -49,14 +49,10 @@ export function createWays(panel, { onPick, tucks = false }) {
         one.line.classList.toggle('chosen', route === chosen);
         one.line.classList.toggle('shut', Boolean(shut));
         write(one.time, formatClock((seconds * (route === chosen ? nav.left : route.length)) / route.length));
-        if (one.cost !== moons) {
-          one.cost = moons;
-          one.moons.innerHTML = moonsOf(moons);
-          one.moons.className = moons === 0 ? 'free' : '';
-        }
-        // One thing comes of a way: the road it will cost you, if it costs you one, or else what lies along it.
-        write(one.then, pays || gets);
-        one.then.className = pays ? 'pays' : '';
+        write(one.moons, moonsOf(moons));
+        one.moons.classList.toggle('free', moons === 0);
+        write(one.worse, pays);
+        write(one.better, gets);
       }
     },
   };

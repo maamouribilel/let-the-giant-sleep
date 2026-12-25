@@ -5,14 +5,15 @@ import { angleDelta, clamp, lerp, smoothstep } from '../util/math.js';
 import { armUnderfoot, heightAtRest } from '../world/land.js';
 import { createFreeHand } from './freeHand.js';
 import { armAsLand } from './armAsLand.js';
-import { FALLS, LANDS, LIFTED, OVER, reachFor, TURNS } from './handShutsRoads.js';
+import { FALLS, gently, LANDS, LIFTED, OVER, reachFor, TURNS } from './handShutsRoads.js';
 import { createItch } from './itch.js';
 import { createNailsAndBeads } from './nailsAndBeads.js';
 import { ITCHES } from './noiseStirsHer.js';
 import { handToPlan, restById } from './sevenHandRests.js';
 
-/** Up in the air, wherever it is going: high over her belly, where the whole of her can see it. */
-const ALOFT = { x: -100, y: 210, z: -176, heading: Math.PI / 3 };
+/** Up in the air, wherever it is going: over her belly, where the whole of her can see it, and from there across in an arc. */
+const ALOFT = { x: -142, y: 152, z: -186, heading: 0.95 };
+const ARC = 48;
 /** With somebody aboard she holds it up before her own face, fingers first and tipped a little, so that they look out over them. */
 const ALOFT_CARRYING = { x: -150, y: 205, z: -120, heading: 2.75 };
 const TIPPED = 0.38;
@@ -59,14 +60,14 @@ export function createHerHand(game) {
   function pose(t, time) {
     const rise = smoothstep(0, LIFTED, t);
     const over = smoothstep(TURNS, OVER, t);
-    const fall = clamp((t - FALLS) / (LANDS - FALLS), 0, 1) ** 2.2;
-    const search = smoothstep(LIFTED * 0.6, LIFTED, t) * (1 - smoothstep(FALLS - 0.2, FALLS, t));
     const carrying = hand.riders.length > 0;
+    const fall = carrying ? smoothstep(FALLS, LANDS, t) : clamp((t - FALLS) / (LANDS - FALLS), 0, 1) ** 2.2;
+    const search = smoothstep(LIFTED * 0.6, LIFTED, t) * (1 - smoothstep(FALLS - 0.2, FALLS, t));
     const aloft = carrying ? ALOFT_CARRYING : ALOFT;
     const along = (key) => lerp(lerp(from[key], aloft[key], rise), to[key], over);
     const x = along('x') + Math.sin(time * 1.7) * 6 * search;
     const z = along('z') + Math.sin(time * 1.3 + 1) * 6 * search;
-    const y = lerp(lerp(from.y, aloft.y, rise), to.y + HOVER * (1 - fall), over) + Math.sin(time * 2.1) * 3 * search;
+    const y = lerp(lerp(from.y, aloft.y, rise), to.y + HOVER * (1 - fall), over) + (carrying ? 0 : ARC * Math.sin(Math.PI * over)) + Math.sin(time * 2.1) * 3 * search;
     const up = rise * (1 - fall);
     const heading = lerp(from.heading, from.heading + angleDelta(from.heading, aloft.heading), rise) + angleDelta(aloft.heading, to.heading) * over;
     // Which way the elbow points: along the land when lying, up and outward in the air.
@@ -152,7 +153,7 @@ export function createHerHand(game) {
       itch.step(dt, time, sure > 0 ? reachFor(itch.x, itch.z, hand.rest) : itch.rest, sure);
       return null;
     }
-    if (!hand.waits) hand.time += dt;
+    if (!hand.waits) hand.time += dt * (hand.riders.length > 0 ? gently(hand.time) : 1);
     pose(Math.min(hand.time, LANDS), time);
     carry();
     itch.step(dt, time, hand.going, 1);

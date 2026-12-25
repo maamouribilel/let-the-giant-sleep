@@ -1,6 +1,6 @@
 [
   { "name": "1-cover.jpg", "query": "?shot=cover" },
-  { "name": "2-map.jpg", "query": "?shot=map" },
-  { "name": "3-ride.jpg", "query": "?shot=ride" },
-  { "name": "4-glide.jpg", "query": "?shot=glide" }
+  { "name": "2-ride.jpg", "query": "?shot=ride" },
+  { "name": "3-map.jpg", "query": "?shot=map" },
+  { "name": "4-seed.jpg", "query": "?shot=glide" }
 ]

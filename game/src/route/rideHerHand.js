@@ -2,7 +2,7 @@
 // are bound with you on the back of it. It is the shortest way there is, it costs two of her moons,
 // and it leaves her hand lying across a different road.
 import { backOf, besideHand, HAND_RESTS } from '../giant/sevenHandRests.js';
-import { LANDS, LINGERS } from '../giant/handShutsRoads.js';
+import { RIDE_LASTS } from '../giant/handShutsRoads.js';
 import { createHumToHer } from '../giant/humToHer.js';
 import { RIDE_COSTS } from '../giant/noiseStirsHer.js';
 
@@ -37,7 +37,7 @@ export function planRide(x, z, goal, { hand, plan, secondsOf }) {
   return {
     ride: true, rest, up, down, points: there.points, after: after.points,
     first: there.length, length: there.length + after.length, loud: there.loud + after.loud,
-    seconds: secondsOf(there.points) + SCRAMBLE + LANDS + LINGERS + secondsOf(after.points),
+    seconds: secondsOf(there.points) + SCRAMBLE + RIDE_LASTS + secondsOf(after.points),
   };
 }
 

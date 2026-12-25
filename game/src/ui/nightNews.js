@@ -1,9 +1,9 @@
-// The latest news of the night, at the foot of the glass for a little while: which road is shut, which is
-// open, what was settled, and what it did to her sleep.
+// The latest news of the night, beside her sleep and for as long as it is news: which road is shut, which is
+// open, what was settled, and what it did to her moons.
 import { lastLines } from '../play/nightSoFar.js';
 
-const LINES = 1;
-const STAYS = 12;
+const LINES = 2;
+const STAYS = 45;
 
 export function createNightNews(list) {
   let said = '';

@@ -4,7 +4,7 @@
 import { BUTTONS } from './finds/lostButtons.js';
 import { heightAt } from './world/land.js';
 import { setBreath } from './giant/herBreath.js';
-import { restById } from './giant/sevenHandRests.js';
+import { backOf, restById } from './giant/sevenHandRests.js';
 
 const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;
@@ -22,7 +22,7 @@ const night = (tracked, settled, found, buttons, more = {}) => () => ({
 /** The night so far, as it would be written down: [seconds, what happened, moons, what came of it]. */
 const line = ([at, words, moons = 0, gain = '']) => ({ at, words, moons, gain });
 const LOG = [[640, 'Tickled Nose settled', 1], [1132, 'Belly shut', -1, 'Top Quilt open'], [1396, 'Top Quilt shut', -2, 'Belly open'], [1450, 'Warm Milk settled', 1], [1500, 'Slept through two'], [1662, 'Belly shut', -1, 'Top Quilt open']].map(line);
-const COVER_LOG = [[1116, 'Letter to Mitten', 0, '2 buttons shown'], [1132, 'Belly shut', -1, 'Top Quilt open']].map(line);
+const COVER_LOG = [[1112, 'Letter to Mitten', 0, '2 buttons shown'], [1126, 'Belly shut', -1, 'Top Quilt open']].map(line);
 /** The way walked so far, from corner to corner, as footprints. */
 const walked = (...corners) => corners.slice(1).flatMap(([x, z], i) => {
   const [a, b] = corners[i];
@@ -51,11 +51,12 @@ function stand(game, { x, z, heading }) {
   game.nav.plan(x, z);
 }
 
-/** From the foot of the bed, the way up her; and the moment in her breath when the wind blows that way. */
-const UP_HER = -2.09;
-const IN_BREATH = 0.66;
-/** From the south-east bedpost, west past the toy blocks. */
-const PAST_THE_BLOCKS = -1.9;
+/** Over the top of her knee, heading down to her toes; which way to look there; and the moment in her breath when the wind blows that way. */
+const OVER_THE_KNEE = { x: 290, z: -89, heading: 1.22 };
+const TO_HER_TOES = 1.31;
+const OUT_BREATH = 0.12;
+/** Sixty metres off the south-west bedpost, and as high as a seed still is by then, looking down the length of her. */
+const OFF_THE_POST = { x: -690, z: 395, heading: 2.23, up: 108 };
 
 /** Half way through the night post, with a letter still in the satchel; and early on, with most of them waiting. */
 const EARLY_POST = { spy: 'delivered', mitt: 'delivered', nan: 'delivered', 'to-spy': 'delivered', pip: 'carried' };
@@ -66,22 +67,25 @@ export const SCENES = {
   // On foot on the Knee Road with a churn of warm milk on the bed. She has just had enough: her hand is up in
   // the air, red stitches show where it will come down, and that is right across the quick way to her lips.
   cover: {
-    night: night('milk', ['tickle'], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles', 'chin', 'shoulder', 'thumb', 'bear', 'cocoa', 'shirtButtons', 'mobile'], 18, { post: EARLY_POST, hand: 'middle', handLeft: 'belly', moons: 4, wakings: 2, log: COVER_LOG, seconds: 1150, settledAt: 640 }),
+    night: night('milk', ['tickle'], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles', 'chin', 'shoulder', 'thumb', 'bear', 'cocoa', 'shirtButtons', 'mobile'], 18, { post: EARLY_POST, hand: 'middle', handLeft: 'belly', moons: 4, wakings: 2, log: COVER_LOG, seconds: 1132, settledAt: 640 }),
     pose({ game, chase }) {
       setBreath(0.12);
       game.troubles.byId.milk.load({ level: 92 });
-      const yaw = -86 * (Math.PI / 180);
+      const yaw = -88.5 * (Math.PI / 180);
       stand(game, { x: 226, z: -91, heading: yaw + 0.3 });
       game.bed.placeAt(226 + Math.sin(yaw) * 2.4 - Math.cos(yaw) * 4.7, -91 + Math.cos(yaw) * 2.4 + Math.sin(yaw) * 4.7, yaw + 0.5);
       chase.cut(yaw, 0.02);
+      return 300;
+    },
+    after({ game }) {
       Object.assign(game.hand.itch, { x: 20, z: -60 });
       game.stir.jolt(100);
-      return 150;
+      for (let i = 0; i < 150; i += 1) game.step(1 / 60);
     },
   },
-  // The same fork with her hand still asleep on her belly, and three ways to her lips.
+  // The same fork a while before, her hand still asleep on her belly, and three ways to her lips.
   calm: {
-    night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles'], 6, { post: EARLY_POST, seconds: 251 }),
+    night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles'], 6, { post: EARLY_POST, seconds: 320 }),
     pose({ game, chase, hud }) {
       setBreath(0.12);
       game.troubles.byId.milk.load({ level: 92 });
@@ -90,29 +94,47 @@ export const SCENES = {
       game.bed.placeAt(226 + Math.sin(yaw) * 2.4 - Math.cos(yaw) * 4.7, -91 + Math.cos(yaw) * 2.4 + Math.sin(yaw) * 4.7, yaw + 0.5);
       chase.cut(yaw, 0.02);
       hud.headline(60);
-      return window.__steps ?? 330;
+      return 330;
     },
   },
-  // Far down at her foot end, by day: the bed at full sail up the road from the bedpost, with the whole of
-  // her ahead. Her hand has just come down across the Belly, and the Top Quilt lies open.
-  ride: {
-    night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn'], 6, { post: POST, moons: 5, seconds: 175 }),
+  // On the back of her hand with the bed, held up before her sleeping face, and humming to her: the moon is nearly full.
+  face: {
+    night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles'], 6, { post: EARLY_POST, moons: 5, seconds: 251 }),
     pose({ game, chase }) {
       setBreath(0.12);
       game.troubles.byId.milk.load({ level: 92 });
-      ride(game, { x: 590, z: 212, heading: UP_HER, speed: 0 });
+      const [x, z] = backOf(restById('belly'));
+      stand(game, { x, z, heading: WEST });
+      game.bed.placeAt(x + 3, z + 2, WEST);
+      chase.cut(WEST, 0.1);
+      return 30;
+    },
+    after({ game }) {
+      const steps = (seconds) => { for (let i = 0; i < seconds * 60; i += 1) game.step(1 / 60); };
+      game.reach(2, restById('heart'));
+      steps(3.4);
+      press('KeyF');
+      steps(1.75);
+    },
+  },
+  // Over the knee and down toward her toes: the bed at full sail with the whole foot end of the quilt before it. Her hand
+  // lies across the Belly by now, and the Top Quilt is open.
+  ride: {
+    night: night('foot', ['tickle'], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'shin', 'slippers', 'toes', 'top', 'blocks', 'northEast', 'southEast'], 21, { post: POST, moons: 4, seconds: 1210, settledAt: 1160 }),
+    pose({ game, chase }) {
+      setBreath(0.12);
+      ride(game, { ...OVER_THE_KNEE, speed: 0 });
       game.reach(1, restById('middle'));
-      chase.zoom = 0.66;
-      chase.cut(UP_HER, 0.2);
+      chase.cut(TO_HER_TOES, 0.14);
       return 440;
     },
-    /** The bed has stood still for that. Now it goes, on the breath she draws in. */
+    /** The bed has stood still for that. Now it goes, on the breath she lets out. */
     after({ game, chase }) {
-      setBreath(IN_BREATH);
-      ride(game, { x: 560, z: 186, heading: -1.9, speed: 25 });
+      setBreath(OUT_BREATH);
+      ride(game, { ...OVER_THE_KNEE, speed: 25 });
       for (const code of ['KeyW', 'Space']) press(code);
-      for (let i = 0; i < 44; i += 1) {
-        chase.cut(UP_HER, 0.2);
+      for (let i = 0; i < 40; i += 1) {
+        chase.cut(TO_HER_TOES, 0.14);
         game.step(1 / 60);
       }
     },
@@ -148,24 +170,25 @@ export const SCENES = {
       return 40;
     },
   },
-  // Under a dandelion seed off the south-east bedpost: the toy blocks close by, taller than houses, the quilt and
-  // the hill of her knee behind them, and the clouds where the bed ends.
+  // Under a dandelion seed, just off the lamp on the south-west bedpost: her sleeping head close by, the Open Book, a road
+  // along her braid, all of her beyond, and everything lost that Pim has heard of flagged there where it lies.
   glide: {
-    night: night('sheep', ['tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'pinwood', 'southEast', 'bear', 'wool', 'thumb', 'shoulder', 'chin', 'nightLight', 'shin'], 15, { lamps: { southEast: true }, post: EARLY_POST, moons: 4, seconds: 868, settledAt: 640 }),
+    night: night('sheep', ['tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'pinwood', 'southWest', 'bear', 'wool', 'thumb', 'shoulder', 'chin', 'nightLight', 'shin'], 15, { lamps: { southWest: true }, post: EARLY_POST, moons: 4, seconds: 868, settledAt: 640 }),
     pose({ game, chase }) {
       setBreath(0.1);
-      stand(game, { x: 728, z: 440, heading: PAST_THE_BLOCKS });
-      chase.zoom = 0.82;
-      chase.cut(PAST_THE_BLOCKS, 0.1);
+      stand(game, OFF_THE_POST);
+      chase.zoom = 0.8;
+      chase.cut(OFF_THE_POST.heading, 0.2);
       return 20;
     },
     after({ game, chase }) {
       const { pim } = game;
-      pim.placeAt(728, 440, PAST_THE_BLOCKS + 0.1, heightAt(728, 440) + 40);
+      const { x, z, heading, up } = OFF_THE_POST;
+      pim.placeAt(x, z, heading, heightAt(x, z) + up);
       Object.assign(pim, { vy: -3.2, airTime: 1 });
       for (const code of ['KeyW', 'Space']) press(code);
-      for (let i = 0; i < 60; i += 1) {
-        chase.cut(PAST_THE_BLOCKS, 0.1);
+      for (let i = 0; i < 90; i += 1) {
+        chase.cut(heading, 0.2);
         game.step(1 / 60);
       }
     },
@@ -176,12 +199,13 @@ export const SCENES = {
     night: night('sheep', ['milk', 'tickle', 'foot', 'sheep', 'ringing'], ['palmstead', 'dairy', 'lips', 'nose', 'mobile', 'earwell', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'fence', 'southWest', 'southEast', 'northWest', 'bear', 'toes', 'pinwood'], 22, { done: true, hand: 'heart', lamps: { southWest: true, southEast: true, northWest: true, northEast: true }, post: { nan: 'delivered', spy: 'delivered', mitt: 'delivered', curd: 'delivered', pip: 'delivered', fir: 'delivered', tuppence: 'delivered' } }),
     pose({ game, chase, world }) {
       setBreath(0.7);
-      ride(game, { x: 250, z: 160, heading: -1.22, speed: 20, up: 170 });
+      ride(game, { x: 120, z: 120, heading: -1.31, speed: 20, up: 190 });
       game.mode = 'fly';
       game.bed.flying = true;
       world.aurora = 1;
       press('Space');
-      chase.cut(-1.57, 0.18);
+      chase.zoom = 0.7;
+      chase.cut(-1.36, 0.2);
       chase.idle = 0;
       return 40;
     },
