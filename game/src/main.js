@@ -1,8 +1,8 @@
 // Let the Giant Sleep: an open world on a sleeping giant. This file only opens the page: it builds the
 // world, the game and the screens around it, and runs the frame loop. The world is in world/ (the
 // giant's own body in giant/), who moves on it in actors/, the ways across it in route/, what there is
-// to do in troubles/, errands/ and finds/, and the night itself in play/oneNight.js.
-import { createGame } from './play/oneNight.js';
+// to do in troubles/, errands/ and finds/, and the rules of the night in play/rulesOfTheNight.js.
+import { createGame } from './play/rulesOfTheNight.js';
 import { WAYS } from './route/threeWays.js';
 import breath, { stepBreath } from './giant/herBreath.js';
 import * as THREE from 'three';
