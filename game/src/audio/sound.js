@@ -165,6 +165,7 @@ export function createSound() {
     lamp: (o) => { puff(o, { from: 700, to: 1700, time: 0.7, level: 0.3 }); chime(o, [349, 523, 698, 1046], 0.12, 0.13); },
     winch: (o) => { for (let i = 0; i < 34; i += 1) puff(o, { from: 1200 + (i % 2) * 300, time: 0.03, level: 0.13, q: 5, delay: i * 0.155 }); },
     place: (o) => chime(o, [523, 784], 0.14, 0.1),
+    notice: (o) => chime(o, [988, 1175], 0.06, 0.045),
     settled: (o, { step }) => chime(o, [349, 440, 523, 698, 880, 1046].slice(0, 3 + Math.min(step, 3)), 0.17, 0.2),
     mumble: (o) => { tone(o, { from: 92, to: 74, time: 0.8, level: 0.34, type: 'triangle', attack: 0.15, wobble: 3 }); puff(o, { from: 240, to: 180, time: 0.8, level: 0.3, attack: 0.2, q: 2 }); },
 reach: (o) => { tone(o, { from: 74, to: 48, time: 2.4, level: 0.4, attack: 0.5, wobble: 3 }); puff(o, { from: 220, to: 620, time: 2.2, level: 0.5, attack: 1.1, q: 0.8 }); puff(o, { from: 1300, to: 300, time: 1.6, level: 0.16, delay: 1.6 }); },

@@ -2,8 +2,7 @@
 // metre she would feel, and say how long it takes, whether the clock strikes first, how many of her moons
 // are gone by then, which road her hand would shut and which it would open, and what there is to find.
 import { hourName, hourOf, moonsForStrikes, strikesIn } from '../giant/clockStrikes.js';
-import { reachFor, runsUnder } from '../giant/handShutsRoads.js';
-import { roadOf } from '../giant/sevenHandRests.js';
+import { reachFor, roadOf, runsUnder } from '../giant/handShutsRoads.js';
 import { feltBy, REACH_COSTS, RIDE_COSTS, SETTLES, stirredBy } from '../giant/noiseStirsHer.js';
 
 /** How fast the bed usually goes, and Pim, in metres a second. */

@@ -28,7 +28,7 @@ export function writeLogbook(host, game, { track, follow }) {
     return `<button type="button" data-letter="${letter.id}" class="${game.pin?.letter === letter.id ? 'now' : ''}">For ${letter.reader.name}<em>${far} m</em></button>`;
   }).join('');
   const lamps = posts.posts.map((p) => sign('lamp', night.lamps[p.id] ? 'have' : '', p.name)).join('');
-  const places = PLACES.map((p) => `<i class="${night.found.has(p.id) ? 'have' : ''}" title="${night.found.has(p.id) ? p.name : 'Not found yet'}"></i>`).join('');
+  const places = PLACES.map((p) => `<i class="${night.found.has(p.id) ? 'have' : ''}" title="${night.found.has(p.id) ? p.name : night.seen.has(p.id) ? `${p.name}: seen from afar` : 'Not found yet'}"></i>`).join('');
 
   host.innerHTML = section('Troubles', night.settled.size, troubles.five.length, `<div class="troubles">${list}</div>`)
     + section('Lost buttons', night.buttons.size, buttons.items.length, `<div class="gear">${gear}</div>`)

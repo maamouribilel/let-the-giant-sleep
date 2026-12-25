@@ -4,7 +4,7 @@
 import { BUTTONS } from './finds/lostButtons.js';
 import { heightAt } from './world/land.js';
 import { setBreath } from './giant/herBreath.js';
-import { backOf, restById } from './giant/sevenHandRests.js';
+import { backOf, restById } from './giant/handShutsRoads.js';
 
 const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;

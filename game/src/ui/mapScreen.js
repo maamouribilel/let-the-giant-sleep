@@ -2,7 +2,7 @@
 // it with their names, all three ways run across it, and where her hand would come down is there to see.
 // Click a trouble or a letter to follow it, or any other spot to go there. The logbook slides in with L.
 import { BED } from '../giant/anatomy.js';
-import { HAND_RESTS, roadOf } from '../giant/sevenHandRests.js';
+import { HAND_RESTS, roadOf } from '../giant/handShutsRoads.js';
 import { roundedBoxDistance } from '../util/math.js';
 import { iconPath } from './icons.js';
 import { writeLogbook } from './logbook.js';
@@ -89,7 +89,7 @@ export function createMapScreen(portrait, game) {
     if (pin && !pin.letter) drawMarker(pen, pin.x, pin.z, fit, 14 * fit, '#1f8f84', '×');
     if (game.mode === 'foot') drawMarker(pen, game.bed.x, game.bed.z, fit, 12 * fit, '#1f8f84', 'b');
     drawArrow(pen, game.at.x, game.at.z, game.at.heading, fit, 34 * fit);
-    letterMap(pen, fit, night.found, taken);
+    letterMap(pen, fit, night, taken);
     pen.setTransform(1, 0, 0, 1, 0, 0);
   }
 

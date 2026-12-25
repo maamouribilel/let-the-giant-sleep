@@ -1,8 +1,8 @@
 /* What stands on the glass while you play. One material, night cloth: dark plum with a brass thread, so that
    every word reads at any size, and the middle of the picture belongs to the world. */
 :root {
-  --night: rgba(38, 20, 46, 0.84);
-  --brass: rgba(255, 207, 112, 0.42);
+  --night: rgba(38, 20, 46, 0.7);
+  --brass: rgba(255, 207, 112, 0.34);
   --cream: #fff6e2;
   --gold: #ffcf70;
   --mint: #93f2de;
@@ -18,7 +18,7 @@
 #hud:has(#headline:not([hidden]))::before { opacity: 1; }
 
 .night, #hoop, #ways, #sleep, #wind, #prompt, #spoken, #hint, #news, #toasts div {
-  background: var(--night); border-radius: 15px; box-shadow: inset 0 0 0 1.5px var(--brass), 0 6px 20px rgba(24, 8, 34, 0.32);
+  background: var(--night); border-radius: 13px; box-shadow: inset 0 0 0 1.5px var(--brass); text-shadow: 0 1px 2px rgba(24, 8, 34, 0.7);
 }
 
 /* the name of the night, for the first look round, and under it what there is to do */
@@ -28,7 +28,7 @@
 #headline h1 { margin: 0; font: 900 45px/1 var(--display); letter-spacing: -0.025em; white-space: nowrap; }
 #headline p { margin: 7px 0 0; font: 700 24px/1.2 var(--label); }
 #headline p b { display: block; color: var(--gold); font-weight: 700; }
-#task { display: grid; grid-template-columns: 44px auto; gap: 12px; align-items: center; padding: 8px 18px 9px 9px; }
+#task { display: grid; grid-template-columns: 44px auto; gap: 11px; align-items: center; padding: 6px 15px 7px 7px; }
 #task-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--red); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--cream); }
 #task-icon svg { width: 28px; height: 28px; fill: none; stroke: var(--cream); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 #task-title { margin: 0; font: 700 23px/1.05 var(--display); }
@@ -39,18 +39,18 @@
 #task-gauge.warn i { color: var(--coral); }
 
 /* the little map in its brass hoop, and what has been found so far */
-#hoop { position: absolute; right: 20px; top: 18px; width: 236px; padding: 5px 5px 7px; }
-#hoop canvas { display: block; width: 226px; height: 143px; border-radius: 11px; box-shadow: 0 0 0 2px #d8a344; }
-#tally { margin: 8px 0 0; padding: 0 7px; display: grid; grid-template-columns: max-content max-content; justify-content: space-between; gap: 1px 6px; font: 700 17px/1.24 var(--label); }
+#hoop { position: absolute; right: 18px; top: 16px; width: 234px; padding: 3px 3px 5px; }
+#hoop canvas { display: block; width: 228px; height: 137px; object-fit: cover; border-radius: 10px; box-shadow: 0 0 0 2px #d8a344; }
+#tally { margin: 6px 0 0; padding: 0 5px; display: grid; grid-template-columns: max-content max-content; justify-content: space-between; gap: 0 5px; font: 700 17px/1.18 var(--label); }
 #tally svg { display: none; }
 #tally small { font-size: inherit; font-weight: 600; color: #e7cfd9; }
 
 /* the ways: how long each takes, what it costs her sleep, and under that what comes of it */
-.ways { position: absolute; display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 0; width: max-content; }
-.ways h3 { grid-column: 1 / -1; margin: 0 0 1px 4px; font: 700 19px/1.15 var(--label); color: var(--gold); }
+.ways { position: absolute; display: grid; grid-template-columns: auto 1fr auto auto; gap: 1px 0; width: max-content; }
+.ways h3 { grid-column: 1 / -1; margin: 0 0 0 4px; font: 700 19px/1.1 var(--label); color: var(--gold); }
 .ways button {
-  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 11px; align-items: center; white-space: nowrap; text-align: left;
-  border: 0; border-radius: 10px; padding: 3px 11px 3px 4px; background: none; color: var(--cream); font: 700 21px/1.15 var(--label);
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 10px; align-items: center; white-space: nowrap; text-align: left; text-shadow: inherit;
+  border: 0; border-radius: 10px; padding: 2px 9px 3px 3px; background: none; color: var(--cream); font: 700 21px/1.08 var(--label);
 }
 .ways .quiet { --way: var(--quiet); }
 .ways .quick { --way: var(--quick); }
@@ -59,7 +59,7 @@
 .ways strong { font-size: 23px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .ways small { text-align: right; font-size: 20px; color: var(--gold); }
 .ways small.free { color: var(--mint); }
-.ways em { grid-column: 2 / -1; font: 600 18px/1.12 var(--label); color: var(--coral); }
+.ways em { grid-column: 2 / -1; font: 600 18px/1.04 var(--label); color: var(--coral); }
 .ways em b { font-weight: 600; color: var(--mint); }
 .ways em i { font-style: normal; }
 .ways .chosen { background: rgba(255, 246, 226, 0.15); }
@@ -67,7 +67,7 @@
 .ways .shut { --way: #b3262c; }
 .ways .shut em { animation: warn 0.5s ease-in-out infinite alternate; }
 @keyframes warn { from { opacity: 0.6; } to { opacity: 1; } }
-#ways { left: 20px; bottom: 20px; padding: 9px 9px 10px; }
+#ways { left: 18px; bottom: 18px; padding: 6px 5px 5px; }
 /* once you are well under way only the one you follow stays up */
 #ways.tucked { padding: 4px; }
 #ways.tucked h3, #ways.tucked button:not(.chosen), #ways.tucked em { display: none; }
@@ -85,7 +85,7 @@
 #wind strong { display: block; font: 700 37px/1 var(--label); font-variant-numeric: tabular-nums; }
 
 /* how she sleeps: her eye, and how many moons deep */
-#sleep { position: absolute; right: 20px; bottom: 20px; width: 280px; display: grid; grid-template-columns: 54px 1fr; gap: 11px; align-items: center; padding: 8px 12px 9px 11px; overflow: hidden; }
+#sleep { position: absolute; right: 18px; bottom: 18px; width: 276px; display: grid; grid-template-columns: 54px 1fr; gap: 9px; align-items: center; padding: 5px 8px 8px 8px; overflow: hidden; }
 #eye { width: 54px; height: 33px; display: block; overflow: visible; }
 #eye-skin { fill: #eeb592; stroke: rgba(24, 8, 34, 0.7); stroke-width: 5; }
 .lash-line { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
@@ -103,19 +103,18 @@
 @keyframes tremble { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(2px, -1px); } 70% { transform: translate(-2px, 1px); } }
 
 /* names in the world, on little flags stuck in the places themselves */
-#place-names span { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 3px 11px 4px; border-radius: 9px; background: var(--night); font: 700 19px/1.15 var(--label); }
+#place-names span { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 8px 3px; border-radius: 8px; background: rgba(38, 20, 46, 0.66); font: 700 19px/1.15 var(--label); text-shadow: 0 1px 2px rgba(24, 8, 34, 0.75); }
 #place-names span::after { content: ''; position: absolute; left: var(--pole, 50%); top: 100%; width: 2px; height: 15px; background: rgba(255, 246, 226, 0.85); }
 #place-names .hangs::after { top: auto; bottom: 100%; }
 #place-names small { margin-left: 8px; font-size: inherit; color: var(--gold); }
-#place-names .goal { background: var(--gold); color: var(--ink); font-size: 23px; padding: 4px 13px 5px; }
+#place-names .goal { background: var(--gold); color: var(--ink); font-size: 23px; padding: 2px 11px 4px; text-shadow: none; }
 #place-names .goal small { color: #8a2a24; }
 #place-names .goal::after { background: var(--gold); width: 3px; }
 #place-names .itch { background: #b3262c; font-size: 21px; }
 #place-names .itch small { color: #ffe1b8; }
 #place-names .shut { background: rgba(146, 32, 42, 0.9); }
 #place-names .open { background: rgba(14, 104, 92, 0.92); }
-#place-names .find { background: rgba(38, 20, 46, 0.8); color: #ffe27a; }
-#place-names .clock { background: rgba(38, 20, 46, 0.84); }
+#place-names .find { color: #ffe27a; }
 
 /* the latest of the night, for a few seconds after it happens */
 .lines { margin: 0; padding: 0; list-style: none; font: 700 20px/1.2 var(--label); }
@@ -125,10 +124,10 @@
 .lines .more { color: var(--mint); }
 .lines .less { color: var(--coral); }
 .lines b { margin-left: 4px; }
-#news { position: absolute; right: 310px; bottom: 20px; padding: 6px 14px 7px; font-size: 18px; line-height: 1.32; animation: arrive 0.4s ease-out; }
+#news { position: absolute; right: 298px; bottom: 18px; padding: 4px 11px 6px; font-size: 18px; line-height: 1.24; animation: arrive 0.4s ease-out; }
 #news:empty { display: none; }
 /* where the middle is taken, by the wind or by what somebody says, it stands over her sleep instead */
-#hud:has(#wind:not([hidden]), #prompt:not([hidden]), #spoken:not([hidden])) #news { right: 20px; bottom: 96px; }
+#hud:has(#wind:not([hidden]), #prompt:not([hidden]), #spoken:not([hidden])) #news { right: 18px; bottom: 86px; }
 
 /* what you can do, and over it what somebody is saying; the wind stands below them while you ride */
 #voices { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: grid; justify-items: center; gap: 9px; }
@@ -150,7 +149,7 @@
 #toasts div { padding: 6px 17px 7px; font: 700 21px/1.2 var(--label); animation: arrive 0.35s ease-out; }
 
 /* a banner, for the moments that matter */
-#banner { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); width: clamp(420px, 100vw - 620px, 720px); text-align: center; text-wrap: balance; animation: arrive 0.6s ease-out; text-shadow: 0 2px 3px rgba(24, 8, 34, 0.8), 0 0 24px rgba(24, 8, 34, 0.75); }
+#banner { position: absolute; left: 50%; top: 102px; transform: translateX(-50%); width: clamp(420px, 100vw - 620px, 720px); text-align: center; text-wrap: balance; animation: arrive 0.6s ease-out; text-shadow: 0 2px 3px rgba(24, 8, 34, 0.8), 0 0 24px rgba(24, 8, 34, 0.75); }
 #banner h1 { margin: 0; font: 900 clamp(34px, 3.5vw, 54px)/1.04 var(--display); letter-spacing: -0.02em; }
 #banner p { margin: 6px 0 0; font: 700 23px/1.2 var(--label); }
 #banner.warning h1 { color: var(--coral); }

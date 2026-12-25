@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import breath from '../giant/herBreath.js';
 import { air } from '../render/dress.js';
 import land, { armUnderfoot, heightAt, heightAtRest, layArm, surveyLand } from './land.js';
-import { HAND_RESTS } from '../giant/sevenHandRests.js';
+import { HAND_RESTS } from '../giant/handShutsRoads.js';
 import { createCotMobile } from './cotMobile.js';
 import { createEvening } from './evening.js';
 import { bakeFarShadows, finishShading, followEvening, reshade } from './farShadows.js';

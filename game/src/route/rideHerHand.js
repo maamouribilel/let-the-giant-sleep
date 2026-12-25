@@ -1,8 +1,7 @@
 // The third way: over the top. Climb onto her hand, ring your bell, and she reaches for wherever you
 // are bound with you on the back of it. It is the shortest way there is, it costs two of her moons,
 // and it leaves her hand lying across a different road.
-import { backOf, besideHand, HAND_RESTS } from '../giant/sevenHandRests.js';
-import { RIDE_LASTS } from '../giant/handShutsRoads.js';
+import { backOf, besideHand, HAND_RESTS, RIDE_LASTS } from '../giant/handShutsRoads.js';
 import { createHumToHer } from '../giant/humToHer.js';
 import { RIDE_COSTS } from '../giant/noiseStirsHer.js';
 

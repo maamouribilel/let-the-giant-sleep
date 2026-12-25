@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { heightAtRest, slopeAt } from '../world/land.js';
 import { fingerTips } from './armAsLand.js';
-import { handToPlan } from './sevenHandRests.js';
+import { handToPlan } from './handShutsRoads.js';
 
 const BEADS = 17;
 const COLORS = ['#c93a34', '#f6ead0', '#1f8f84', '#e3a93c'];

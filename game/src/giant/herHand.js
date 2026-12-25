@@ -5,11 +5,10 @@ import { angleDelta, clamp, lerp, smoothstep } from '../util/math.js';
 import { armUnderfoot, heightAtRest } from '../world/land.js';
 import { createFreeHand } from './freeHand.js';
 import { armAsLand } from './armAsLand.js';
-import { FALLS, gently, LANDS, LIFTED, OVER, reachFor, TURNS } from './handShutsRoads.js';
+import { FALLS, gently, handToPlan, LANDS, LIFTED, OVER, reachFor, restById, TURNS } from './handShutsRoads.js';
 import { createItch } from './itch.js';
 import { createNailsAndBeads } from './nailsAndBeads.js';
 import { ITCHES } from './noiseStirsHer.js';
-import { handToPlan, restById } from './sevenHandRests.js';
 
 /** Up in the air, wherever it is going: over her belly, where the whole of her can see it, and from there across in an arc. */
 const ALOFT = { x: -142, y: 152, z: -186, heading: 0.95 };

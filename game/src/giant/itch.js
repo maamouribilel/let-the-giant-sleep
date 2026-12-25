@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { smoothstep } from '../util/math.js';
 import { heightAt } from '../world/land.js';
-import { handToPlan, OUTLINE } from './sevenHandRests.js';
+import { handToPlan, OUTLINE } from './handShutsRoads.js';
 
 /** The patch the sign is drawn on, in the hand's own frame, in metres, and how finely it follows the ground. */
 const PATCH = { left: -34, top: -50, wide: 172, tall: 130, cell: 4 };

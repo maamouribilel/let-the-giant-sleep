@@ -2,7 +2,7 @@
 // and stays there: what lay under it is open again, what lies under it now is shut, and the ground, the
 // roads, the planner and the paper map all follow. With too few moons of sleep left she turns right over.
 import { REACH_COSTS } from './noiseStirsHer.js';
-import { palmOf, roadOf } from './sevenHandRests.js';
+import { palmOf, roadOf } from './handShutsRoads.js';
 
 const sentence = (words) => words[0].toUpperCase() + words.slice(1);
 

@@ -221,7 +221,7 @@ function patchPuff(x, z) {
 /**
  * The land at one point. Fills `out` with the height and with how much of each surface shows there
  * (each 0 to 1): quilt, skin, shirt, hair, pillow, plush, sheet (the turned-down fold), slipped, blush, lash.
- * Her free arm is not in it: that one moves, and lies on top (sevenHandRests.js, armAsLand.js).
+ * Her free arm is not in it: that one moves, and lies on top (handShutsRoads.js, armAsLand.js).
  */
 export function shapeLand(x, z, out) {
   const ground = mattressHeight(x, z);

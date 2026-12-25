@@ -1,21 +1,21 @@
 // The rules of one night: who is where, what settling a trouble brings, how noise becomes an itch, and the
 // order in which every part of the world takes its step.
-import { createStir, MOONS, RESTLESS } from '../giant/noiseStirsHer.js';
+import { createStir, RESTLESS } from '../giant/noiseStirsHer.js';
 import { createMapMoves } from '../giant/theMapMoves.js';
 import { createThreeWays, WAYS } from '../route/threeWays.js';
 import { priceOfAWay, secondsFor } from '../route/priceOfAWay.js';
+import { createNoticing, whatYouPass } from '../finds/whatYouNotice.js';
 import { createRide, planRide } from '../route/rideHerHand.js';
 import { createNightPost } from '../errands/nightPost.js';
 import { createTroubles } from '../troubles/fiveTroubles.js';
-import { whatYouPass } from '../route/whatYouPass.js';
+import { createHallClock } from '../giant/clockStrikes.js';
 import { createGettingAbout } from './gettingAbout.js';
-import { createHallClock } from './hallClock.js';
 import { createWithinReach } from './withinReach.js';
 import { createEdge } from './overTheEdge.js';
 import { createFirstHints } from './firstHints.js';
 import { createLostButtons } from '../finds/lostButtons.js';
 import { createBedpostLamps } from '../finds/bedpostLamps.js';
-import { findPlaces, stillToFind } from '../finds/placesFound.js';
+import { findPlaces } from '../finds/placesFound.js';
 import { writeDown } from './nightSoFar.js';
 import { leaveTracks } from './ownTracks.js';
 import { saveNight } from './savedNight.js';
@@ -28,7 +28,7 @@ import { createSpeedLines } from '../actors/speedLines.js';
 import { createWarden } from '../actors/warden.js';
 import { createVillagers } from '../actors/villagers.js';
 import * as land from '../world/land.js';
-import { CHARM_NAMES } from '../world/cotMobile.js';
+import { HALL_CLOCK } from '../world/bedsideThings.js';
 import { PLACES } from '../world/landmarks.js';
 import { createMotes } from '../world/motes.js';
 import { buttonMaker } from '../props/buttons.js';
@@ -43,7 +43,10 @@ const { surfaceAt } = land;
 export function createGame({ world, input, chase, sound, hud, night }) {
   const { scene } = world;
   const game = {
-    world, input, chase, sound, hud, night,
+    world, input, chase, sound, hud, night, land,
+    /** Everything with a name. */
+    places: PLACES,
+    hallClock: HALL_CLOCK,
     /** foot, bed, leap, thrown, carried, lift, fly or still. */
     mode: 'foot',
     /** On foot or on the bed, while her hand carries you. */
@@ -75,7 +78,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     trail: createTrail(scene),
     planner,
     rideTo: (x, z, goal) => planRide(x, z, goal, { hand, plan: (...ends) => planner.planRoute(...ends, true), secondsOf: (points) => secondsFor(points, { riding: riding(), surfaceAt }) }),
-    priceOf: (route) => priceOfAWay(route, { stir, riding: riding(), hand, surfaceAt, night, finds: whatYouPass(route.ride ? [...route.points, ...route.after] : route.points, stillToFind(game)) }),
+    priceOf: (route) => priceOfAWay(route, { stir, riding: riding(), hand, surfaceAt, night, finds: whatYouPass(route.ride ? [...route.points, ...route.after] : route.points, game) }),
   });
   game.ride = createRide(game);
   /** Told of every part of the map that is no longer as it was: the page paints those again. */
@@ -84,6 +87,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   game.posts = createBedpostLamps(game);
   game.post = createNightPost(game);
   game.troubles = createTroubles(game);
+  game.noticing = createNoticing(game);
 
   const about = createGettingAbout(game);
   const edge = createEdge(game);
@@ -99,12 +103,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   game.writeDown = (...line) => writeDown(night, ...line);
   game.say = (who, line) => hud.speak(who, line, game);
-  game.tracked = () => (night.settled.size === 5 ? game.troubles.sigh : game.troubles.byId[night.tracked]);
-
-  game.track = (id) => {
-    night.tracked = id;
-    game.clearPin();
-  };
+  Object.assign(game, { tracked: game.troubles.tracked, track: game.troubles.track, settle: game.troubles.settle });
   /** Go somewhere of your own choosing. `errand` may rename the pin, and say what is to be done there. */
   game.setPin = (x, z, errand = {}) => {
     game.pin = { x, z, name: 'your pin', ...errand };
@@ -113,25 +112,6 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   game.clearPin = () => {
     game.pin = null;
     refreshGoal();
-  };
-
-  game.settle = (id, line) => {
-    if (night.settled.has(id)) return;
-    night.settled.add(id);
-    night.settledAt = night.seconds;
-    const trouble = game.troubles.byId[id];
-    const count = night.settled.size;
-    world.evening.settle(count);
-    stir.level = 0;
-    const deeper = Math.min(1, MOONS - night.moons);
-    night.moons += deeper;
-    game.writeDown(`${trouble.title} settled`, deeper);
-    sound.play('settled', { step: count });
-    hud.banner(`${trouble.title}, settled`, line, 'settled', count);
-    hud.toast(`The ${CHARM_NAMES[id]} lights up on her mobile`);
-    game.pin = null;
-    if (night.tracked === id) night.tracked = game.troubles.next(night.settled).id;
-    game.autosave();
   };
 
   game.autosave = () => {
@@ -213,6 +193,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     const settledDown = game.mode === 'foot' || (game.mode === 'bed' && bed.grounded);
     game.nav.step(dt, time, game.at.x, game.at.z, settledDown);
     findPlaces(game);
+    game.noticing.step(dt);
     giveHints();
     sinceSave += dt;
     if (sinceSave > 12 && settledDown && !edge.over) game.autosave();

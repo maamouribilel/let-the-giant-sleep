@@ -3,7 +3,7 @@
 import { clamp, lerp, smoothMax, smoothstep } from '../util/math.js';
 import { shirtAmount, sleeveAmount } from './anatomy.js';
 import { chainHeight, dome, OUTSIDE, swell } from './forms.js';
-import { DIGITS, handToPlan, SHOULDER } from './sevenHandRests.js';
+import { DIGITS, handToPlan, SHOULDER } from './handShutsRoads.js';
 
 const PIECES = 10;
 

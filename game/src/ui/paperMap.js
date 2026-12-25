@@ -7,7 +7,7 @@ import { COUNTIES, patchColorAt } from '../world/groundPaint.js';
 import { PLACES } from '../world/landmarks.js';
 import { WAYS } from '../route/threeWays.js';
 import { QUICK_COLOR, QUIET_COLOR, RIDE_COLOR } from '../route/trail.js';
-import { handToPlan, OUTLINE } from '../giant/sevenHandRests.js';
+import { handToPlan, OUTLINE } from '../giant/handShutsRoads.js';
 
 const SCALE = 0.8;
 const LEFT = -875;
@@ -340,8 +340,8 @@ const NAMED = 7;
 const BIGGEST_FIRST = [...PLACES].sort((a, b) => (b.r ?? 0) - (a.r ?? 0));
 const ROOM = 9;
 
-/** The lettering: names for the parts of her in sweeping capitals, and the places you have found. `taken` is the boxes in use on paper: a name that will not fit is left off. */
-export function letterMap(pen, scale, found, taken = []) {
+/** The lettering: names for the parts of her in sweeping capitals, the places you have been to, and in a paler ink those you have only seen from afar. `taken` is the boxes in use on paper: a name that will not fit is left off. */
+export function letterMap(pen, scale, { found, seen }, taken = []) {
   const boxes = [...taken];
   const free = (a) => boxes.every((b) => a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
   pen.textAlign = 'center';
@@ -361,11 +361,12 @@ export function letterMap(pen, scale, found, taken = []) {
   }
   let named = 0;
   for (const place of BIGGEST_FIRST) {
-    const known = found.has(place.id);
+    const beenTo = found.has(place.id);
+    const known = beenTo || seen.has(place.id);
     const [u, v] = toMap(place.x, place.z);
     pen.beginPath();
     pen.arc(u * scale, v * scale, 4.2 * scale, 0, Math.PI * 2);
-    pen.fillStyle = known ? '#fff8e6' : 'rgba(255, 248, 230, 0.45)';
+    pen.fillStyle = beenTo ? '#fff8e6' : 'rgba(255, 248, 230, 0.45)';
     pen.strokeStyle = INK;
     pen.lineWidth = 1.8 * scale;
     pen.fill();
@@ -383,6 +384,6 @@ export function letterMap(pen, scale, found, taken = []) {
     if (drop === undefined) continue;
     named += 1;
     boxes.push(around(drop));
-    letter(pen, label, at, drop, size, '#5a4250', 'rgba(250, 240, 216, 0.85)');
+    letter(pen, label, at, drop, size, beenTo ? '#5a4250' : '#957f8b', 'rgba(250, 240, 216, 0.85)');
   }
 }

@@ -37,7 +37,7 @@ export function createLostButtons(game) {
 
   return {
     items,
-    /** Shown on the map once the lamp over that quarter is lit, or someone has told you of it. */
+    /** Shown on the map once the lamp over that quarter is lit, someone has told you of it, or you have noticed it yourself. */
     known(item) {
       const lamp = `${item.z > 0 ? 'south' : 'north'}${item.x > 0 ? 'East' : 'West'}`;
       return !game.night.buttons.has(item.id) && (Boolean(game.night.lamps[lamp]) || game.night.tips.has(item.id));
