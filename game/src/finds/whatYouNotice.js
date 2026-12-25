@@ -57,10 +57,10 @@ const isPost = ({ id }) => id.includes('East') || id.includes('West');
 
 // ---- by looking ----
 
-/** So long your eyes have to rest on a thing, how often that is asked, and how squarely: within ten degrees. */
+/** So long your eyes have to rest on a thing, how often that is asked, and how far beside it you may be looking: ten degrees. */
 const MOMENT = 0.7;
 const GLANCE = 0.12;
-const SQUARELY = Math.cos(0.17);
+const BESIDE = 0.17;
 /** From how far off you notice a lost button, a place, and one that stands up off the land. */
 const SEEN_FROM = { button: 150, place: 330, tall: 900 };
 
@@ -82,11 +82,12 @@ export function createNoticing(game) {
     return false;
   }
 
-  /** How squarely you are looking at a point: 1 is right in the middle of what you see. */
-  function facing({ x, y, z }) {
+  /** How far beside a thing you are looking, as an angle from its edge: near and big, it takes up much of what you see. `size` is how far it reaches from its middle. */
+  function beside({ x, y, z }, size) {
     const { position, matrixWorld: { elements: e } } = game.chase.eye;
     const [dx, dy, dz] = [x - position.x, y - position.y, z - position.z];
-    return -(e[8] * dx + e[9] * dy + e[10] * dz) / (Math.hypot(dx, dy, dz) || 1);
+    const far = Math.hypot(dx, dy, dz) || 1;
+    return Math.acos(Math.min(1, -(e[8] * dx + e[9] * dy + e[10] * dz) / far)) - Math.atan(size / far);
   }
 
   const topOf = (thing) => thing.y ?? land.heightAt(thing.x, thing.z) + (isPost(thing) ? POST_TOP : TALL[thing.id] ?? (thing.kind ? 5 : 14));
@@ -126,17 +127,20 @@ export function createNoticing(game) {
   /** Of what you do not know yet, the thing you are looking at most squarely. */
   function catchesTheEye() {
     let best = null;
-    let most = SQUARELY;
-    const look = (thing, kind, reach, up) => {
+    let least = BESIDE;
+    const look = (thing, kind, reach, tall) => {
       if (apart(thing, game.at) > reach) return;
-      const spot = { x: thing.x, y: land.heightAt(thing.x, thing.z) + up, z: thing.z };
-      const square = facing(spot);
-      if (square <= most || hidden(spot)) return;
-      most = square;
+      const spot = { x: thing.x, y: land.heightAt(thing.x, thing.z) + tall * 0.6, z: thing.z };
+      const angle = beside(spot, tall / 2);
+      if (angle >= least || hidden(spot)) return;
+      least = angle;
       best = { thing, kind };
     };
-    for (const item of game.buttons.items) if (!night.buttons.has(item.id) && !game.buttons.known(item)) look(item, 'button', SEEN_FROM.button, 2);
-    for (const place of places) if (!knows(place)) look(place, 'place', TALL[place.id] || isPost(place) ? SEEN_FROM.tall : SEEN_FROM.place, isPost(place) ? POST_TOP * 0.8 : (TALL[place.id] ?? 12) * 0.6);
+    for (const item of game.buttons.items) if (!night.buttons.has(item.id) && !game.buttons.known(item)) look(item, 'button', SEEN_FROM.button, 3);
+    for (const place of places) {
+      const stands = isPost(place) ? POST_TOP : TALL[place.id];
+      if (!knows(place)) look(place, 'place', stands ? SEEN_FROM.tall : SEEN_FROM.place, stands ?? 12);
+    }
     return best;
   }
 
