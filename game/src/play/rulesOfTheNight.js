@@ -26,7 +26,7 @@ import { createSailbed } from '../actors/sailbed.js';
 import { createSpeedLines } from '../actors/speedLines.js';
 import { createWarden } from '../actors/warden.js';
 import { createVillagers } from '../actors/villagers.js';
-import { surfaceAt } from '../world/land.js';
+import * as land from '../world/land.js';
 import { CHARM_NAMES } from '../world/cotMobile.js';
 import { PLACES } from '../world/landmarks.js';
 import { createMotes } from '../world/motes.js';
@@ -35,6 +35,7 @@ import { smoothstep } from '../util/math.js';
 
 export const START = { x: 12, z: 436, heading: -Math.PI / 2 };
 const STEP = 1 / 60;
+const { surfaceAt } = land;
 
 export function createGame({ world, input, chase, sound, hud, night }) {
   const { scene } = world;
@@ -83,7 +84,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   const about = createGettingAbout(game);
   const edge = createEdge(game);
-  const moves = createMapMoves(game, { planner, home: START });
+  const moves = createMapMoves(game, { planner, land, home: START });
   const clock = createHallClock(game);
   const nearby = createWithinReach(game, about);
   const giveHints = createFirstHints({ game, night, hud, bed });
@@ -93,6 +94,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   // ---- things the troubles and finds ask of the game ----
 
+  game.writeDown = (...line) => writeDown(night, ...line);
   game.say = (who, line) => hud.speak(who, line, game);
   game.tracked = () => (night.settled.size === 5 ? game.troubles.sigh : game.troubles.byId[night.tracked]);
 
@@ -120,7 +122,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     stir.level = 0;
     const deeper = Math.min(1, MOONS - night.moons);
     night.moons += deeper;
-    writeDown(night, `${trouble.title} settled`, deeper);
+    game.writeDown(`${trouble.title} settled`, deeper);
     sound.play('settled', { step: count });
     hud.banner(`${trouble.title}, settled`, line, 'settled', count);
     hud.toast(`The ${CHARM_NAMES[id]} lights up on her mobile`);

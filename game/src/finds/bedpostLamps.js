@@ -1,6 +1,5 @@
 // Four bedposts, a lamp on each, and a rope and pulley up to it. Lighting one shows everything lost in
 // that quarter of the bed on the map. Getting down is up to you: the rope, or a long glide.
-import { writeDown } from '../play/nightSoFar.js';
 
 const CLIMB_SECONDS = 5.5;
 
@@ -31,7 +30,7 @@ export function createBedpostLamps(game) {
             const before = known();
             game.night.lamps[post.id] = true;
             const shown = known() - before;
-            writeDown(game.night, `${post.name} lit`, 0, shown ? `${shown} buttons shown` : '');
+            game.writeDown(`${post.name} lit`, 0, shown ? `${shown} buttons shown` : '');
             const lit = Object.values(game.night.lamps).filter(Boolean).length;
             game.sound.play('lamp');
             game.hud.banner(post.name, `Lit, ${lit} of 4. Everything lost in this quarter is on your map.`, 'lamp');

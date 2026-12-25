@@ -3,13 +3,12 @@
 // roads, the planner and the paper map all follow. With too few moons of sleep left she turns right over.
 import { REACH_COSTS } from './noiseStirsHer.js';
 import { roadOf } from './sevenHandRests.js';
-import { writeDown } from '../play/nightSoFar.js';
-import { armUnderfoot, heightAt } from '../world/land.js';
 
 const sentence = (words) => words[0].toUpperCase() + words.slice(1);
 
-/** `home` is where everyone lands when she turns over. */
-export function createMapMoves(game, { planner, home }) {
+/** `land` is the ground as it lies at this moment, `home` where everyone comes down when she turns over. */
+export function createMapMoves(game, { planner, land, home }) {
+  const { armUnderfoot, heightAt } = land;
   const { night, hand, stir, chase, sound, hud, pim, bed } = game;
   let reachCost = REACH_COSTS;
   /** Parts of the map still to be drawn again. */
@@ -50,7 +49,7 @@ export function createMapMoves(game, { planner, home }) {
   /** No moons left: she turns right over, and everything that was on her starts again from Palmstead. */
   function turnOver() {
     night.turns += 1;
-    writeDown(night, 'She turned right over', 2 - night.moons);
+    game.writeDown('She turned right over', 2 - night.moons);
     night.moons = 2;
     stir.level = 12;
     chase.shake = 2;
@@ -73,7 +72,7 @@ export function createMapMoves(game, { planner, home }) {
     for (const [dx, dz] of [[0, 0], [40, 24], [-30, 30], [46, -26], [90, 0]]) game.motes.burst(px + dx, heightAt(px + dx, pz + dz) + 2, pz + dz, '#fff1dc', 26, 13);
     const near = Math.hypot(px - game.at.x, pz - game.at.z) < 170;
     for (const t of game.troubles.five) t.shaken?.(game.mode === 'carried' ? 0.6 : near ? 1 : 0.3);
-    writeDown(night, `${roadOf(hand.rest)} shut`, -reachCost, hand.left === hand.rest ? '' : `${roadOf(hand.left)} open`);
+    game.writeDown(`${roadOf(hand.rest)} shut`, -reachCost, hand.left === hand.rest ? '' : `${roadOf(hand.left)} open`);
     if (game.mode === 'carried') {
       game.mode = game.carriedAs;
       const mine = game.carriedAs === 'bed' ? bed : pim;

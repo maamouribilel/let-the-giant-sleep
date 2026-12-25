@@ -2,7 +2,6 @@
 // wants to cross a sleeping giant to deliver it. Take the letters in any order and carry as many as
 // you like. Whoever reads one writes an answer. Each letter handed over ties a pennant to the sail-bed, and
 // its reader returns the favour: they mark on your map two lost buttons they have been walking past for years.
-import { writeDown } from '../play/nightSoFar.js';
 
 /** Who has written to whom. `take` is said as it goes into your satchel, `read` as it is opened. */
 export const LETTERS = [
@@ -83,7 +82,7 @@ export function createNightPost(game) {
     game.motes.burst(letter.reader.x, game.at.y + 2.2, letter.reader.z, letter.color, 26, 4.5);
     game.say(`${called(letter.reader)} reads`, letter.read);
     const tip = returnTheFavour(letter.reader);
-    writeDown(game.night, `Letter to ${called(letter.reader)}`, 0, tip ? `${tip} button${tip > 1 ? 's' : ''} shown` : '');
+    game.writeDown(`Letter to ${called(letter.reader)}`, 0, tip ? `${tip} button${tip > 1 ? 's' : ''} shown` : '');
     if (post.delivered().length === letters.length) game.hud.banner('The night post is in', 'Fourteen letters, and fourteen pennants flying from your bed.', 'gear');
     else game.hud.toast(`Letter ${post.delivered().length} of ${letters.length}${tip ? `: they mark ${tip > 1 ? 'two lost buttons' : 'a lost button'} on your map` : ''}`);
     game.autosave();
