@@ -17,7 +17,7 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 /** The pictures the game is shown by, the cover first. Each is a frame of the game's own ?shot= scene of that name. */
-const PICTURES = ['1-cover.jpg', '2-map.jpg', '3-village.jpg', '4-night.jpg'];
+const PICTURES = ['1-cover.jpg', '2-map.jpg', '3-ride.jpg', '4-glide.jpg'];
 const missingPictures = PICTURES.filter((name) => !existsSync(join(here, 'screenshots', name)));
 if (missingPictures.length > 0) console.error(`main.ts: screenshots/ is missing ${missingPictures.join(', ')}`);
 
