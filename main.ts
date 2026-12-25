@@ -1,14 +1,14 @@
 // Hands in "Let the Giant Sleep", an open world game set on a giant asleep under a quilt of fields.
 // The game itself is game/: plain static files, played offline in a desktop browser. This program
-// checks that the picture set is complete, copies game/ and screenshots/ to /output, and writes the
-// dossier with the contest's own library. It is adapted from the contest kit's starter main.ts.
+// copies game/ and the pictures named in shots.json to /output, says which of them are still to be
+// taken, and writes the dossier with the contest's own library. It grew out of the kit's starter main.ts.
 //
 //   Play it:     node serve.ts            then open http://localhost:8080
 //   Hand it in:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
@@ -16,15 +16,25 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-/** The pictures the game is shown by, the cover first. Each is a frame of the game's own ?shot= scene of that name. */
-const PICTURES = ['1-cover.jpg', '2-map.jpg', '3-ride.jpg', '4-glide.jpg'];
-const missingPictures = PICTURES.filter((name) => !existsSync(join(here, 'screenshots', name)));
-if (missingPictures.length > 0) console.error(`main.ts: screenshots/ is missing ${missingPictures.join(', ')}`);
+/**
+ * The pictures the game is shown by, in the order they are seen, the cover first. shots.json is the only list of them:
+ * tools/capture.mjs takes each one from the scene it names, and nothing that is not on it leaves this folder, so a
+ * picture of an older version can lie in screenshots/ without ever being handed in.
+ */
+type Shot = { name: string; query: string };
+const album: Shot[] = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'));
+const pictures = album.map((shot) => shot.name).sort();
+const untaken = pictures.filter((picture) => !existsSync(join(here, 'screenshots', picture)));
+if (untaken.length > 0) console.error(`main.ts: not taken yet: ${untaken.join(', ')} (node tools/capture.mjs shots takes them)`);
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+// The game goes in whole, without the dot files an editor or a Mac may have left in it.
+const isLitter = (path: string): boolean => basename(path).startsWith('.');
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true, filter: (from) => !isLitter(from) });
+
 mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+for (const picture of pictures) {
+  if (!untaken.includes(picture)) copyFileSync(join(here, 'screenshots', picture), join(out, 'screenshots', picture));
+}
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
