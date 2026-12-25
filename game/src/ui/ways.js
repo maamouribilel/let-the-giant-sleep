@@ -25,8 +25,8 @@ export function createWays(panel, { onPick, tucks = false }) {
 
   return {
     /** `nav` holds the ways; whichever is being followed counts down as you go. */
-    step(dt, { nav, at, mode }) {
-      panel.hidden = !nav.goal || nav.left < 30 || !nav.quiet || mode === 'carried';
+    step(dt, { nav, at, mode, pim: { gliding } }) {
+      panel.hidden = !nav.goal || nav.left < 30 || !nav.quiet || mode === 'carried' || gliding;
       if (panel.hidden) return;
       const chosen = nav.chosen();
       const now = `${nav.goal.name}|${nav.prefer}|${chosen.price?.pays}`;

@@ -48,24 +48,25 @@ export function createMapScreen(portrait, game) {
     const { night, nav, hand, troubles, posts, buttons, post, pin } = game;
     const [u, v] = toMap(game.at.x, game.at.z).map((n) => n * fit);
     const taken = [...panels(), [u - 34 * fit, v - 34 * fit, u + 34 * fit, v + 34 * fit]];
+    const unsettled = troubles.five.filter((t) => !night.settled.has(t.id));
+    const marks = (night.settled.size === 5 ? [troubles.sigh] : unsettled).map((t) => ({ t, x: t.home.x, z: t.home.z + (t.id === 'tickle' ? -16 : 0) }));
+    const icons = marks.map(({ x, z }) => toMap(x, z).map((n) => n * fit)).map(([a, b]) => [a - 30 * fit, b - 30 * fit, a + 30 * fit, b + 30 * fit]);
+    const tag = (rest, words, fill, at) => taken.push(nameHand(pen, rest, fit, words, fill, [...taken, ...icons], at));
     // Where her hand can lie: everywhere it could, in thread; where these ways would bring it down, in color.
     const landings = [['ride', nav.ride?.price.shuts], ['quick', hand.going ?? nav.quick?.price.shuts]].filter(([, rest]) => rest);
     for (const rest of HAND_RESTS) if (rest !== hand.rest && !landings.some(([, to]) => to === rest)) drawHand(pen, rest, fit, 3 * fit, '#fff6dd');
     for (const [way, rest] of landings) drawHand(pen, rest, fit, 4 * fit, '#fff6dd', HANDS[way]);
-    if (!hand.going) taken.push(nameHand(pen, hand.rest, fit, `${roadOf(hand.rest)} is shut`, RED));
+    if (!hand.going) tag(hand.rest, `${roadOf(hand.rest)} is shut`, RED);
     // Where it lay at nightfall is open country now.
-    if (hand.rest !== HAND_RESTS[0]) taken.push(nameHand(pen, HAND_RESTS[0], fit, `${roadOf(HAND_RESTS[0])} is open`, '#15766c', [-96, 0]));
+    if (hand.rest !== HAND_RESTS[0]) tag(HAND_RESTS[0], `${roadOf(HAND_RESTS[0])} is open`, '#15766c', [-96, 0]);
     drawRoutes(pen, nav, fit, 11 * fit);
-    for (const [way, rest] of landings) taken.push(nameHand(pen, rest, fit, `shuts ${roadOf(rest)}`, HANDS[way]));
+    for (const [way, rest] of landings) tag(rest, `shuts ${roadOf(rest)}`, HANDS[way]);
 
     targets = [];
-    const unsettled = troubles.five.filter((t) => !night.settled.has(t.id));
-    const marks = night.settled.size === 5 ? [troubles.sigh] : unsettled;
-    for (const t of marks) {
+    for (const { t, x, z } of marks) {
       const now = t === game.tracked();
-      const spot = { x: t.home.x, z: t.home.z + (t.id === 'tickle' ? -16 : 0) };
-      taken.push(nameSpot(pen, spot.x, spot.z, fit, { size: now ? 36 : 27, fill: now ? RED : '#7d4a5a', name: t.title, path: iconPath(t.icon), taken }));
-      targets.push({ ...spot, r: 30 * fit, act: () => t.id !== 'sigh' && game.track(t.id) });
+      taken.push(nameSpot(pen, x, z, fit, { size: now ? 36 : 27, fill: now ? RED : '#7d4a5a', name: t.title, path: iconPath(t.icon), taken }));
+      targets.push({ x, z, r: 30 * fit, act: () => t.id !== 'sigh' && game.track(t.id) });
     }
     for (const p of posts.posts) drawMarker(pen, p.x, p.z, fit, 9 * fit, night.lamps[p.id] ? '#ffd27a' : '#6d5a66');
     for (const item of buttons.items) if (buttons.known(item)) drawMarker(pen, item.x, item.z, fit, 7 * fit, '#f2c14e');

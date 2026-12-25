@@ -54,20 +54,20 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #task-gauge.warn i { color: #ff8a70; }
 
 /* the little map, in its embroidery hoop */
-#hoop { position: absolute; right: 18px; top: 16px; width: 156px; }
-#hoop canvas { display: block; width: 156px; height: 99px; border-radius: 25px; border: 4px solid #d8a344; box-shadow: 0 0 0 2px #7a4a1c, 0 5px 12px rgba(30, 12, 40, 0.4); }
+#hoop { position: absolute; right: 18px; top: 16px; width: 134px; }
+#hoop canvas { display: block; width: 134px; height: 85px; border-radius: 22px; border: 4px solid #d8a344; box-shadow: 0 0 0 2px #7a4a1c, 0 5px 12px rgba(30, 12, 40, 0.4); }
 
 /* the three ways: words on the world, and a tag of cloth under the one you follow */
-.ways { position: absolute; display: grid; gap: 7px; width: max-content; min-width: 306px; }
+.ways { position: absolute; display: grid; gap: 6px; width: max-content; min-width: 306px; }
 #ways { left: 20px; bottom: 18px; }
 .ways button {
-  white-space: nowrap; display: grid; grid-template-columns: 32px 1fr auto auto; column-gap: 11px; align-items: center; border: 0; border-radius: 12px; padding: 1px 9px 2px 5px;
-  text-align: left; color: #fff8e6; background: none; font: 700 21px/1.04 var(--label); -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; stroke-linejoin: round;
+  white-space: nowrap; display: grid; grid-template-columns: 30px 1fr auto auto; column-gap: 11px; align-items: center; border: 0; border-radius: 12px; padding: 0 8px 1px 5px;
+  text-align: left; color: #fff8e6; background: none; font: 700 21px/1.04 var(--label); -webkit-text-stroke: 3.6px var(--outline); paint-order: stroke fill; stroke-linejoin: round;
 }
 .ways .quiet { --way: #15766c; }
 .ways .quick { --way: #c2560e; }
 .ways .ride { --way: #7350b4; }
-.ways kbd { grid-row: span 2; margin: 0; padding: 0; height: 32px; font: 700 22px/32px var(--label); color: #fff8e6; background: var(--way); box-shadow: 0 0 0 2px var(--outline); border-radius: 9px; -webkit-text-stroke: 0; }
+.ways kbd { grid-row: span 2; margin: 0; padding: 0; height: 30px; font: 700 21px/30px var(--label); color: #fff8e6; background: var(--way); box-shadow: 0 0 0 2px var(--outline); border-radius: 9px; -webkit-text-stroke: 0; }
 .ways strong { font-size: 24px; line-height: 0.95; font-variant-numeric: tabular-nums; }
 .ways em { grid-column: 2 / -1; font: 700 19.5px/1.04 var(--label); }
 .ways small { font-size: inherit; color: #ffd27a; }
@@ -120,6 +120,8 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #place-names .goal small { font-size: 22px; color: #ffd27a; }
 #place-names .shut { color: #ffb3a0; }
 #place-names .open { color: #8ff0dc; }
+#place-names .find { color: #ffe27a; }
+#place-names .find small { display: inline; margin-left: 7px; }
 #place-names .clock { font-size: 23px; color: #ffd98a; }
 #place-names .clock small { font-size: 20px; color: #fff8e6; }
 /* What you can do, and under it what somebody is saying. The wind stands below them while you ride. */

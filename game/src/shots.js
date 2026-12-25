@@ -2,6 +2,7 @@
 // the same world, the same rules and the same interface, started from a fixed spot, breath and hour.
 // tools/capture.mjs takes them.
 import { setBreath } from './giant/herBreath.js';
+import { KNEECAP } from './giant/anatomy.js';
 import { restById } from './giant/sevenHandRests.js';
 
 const WEST = -Math.PI / 2;
@@ -130,6 +131,26 @@ export const SCENES = {
       chase.zoom = 0.8;
       chase.cut(-2.15, 0);
       return 40;
+    },
+  },
+  // Off the top of her knee under a dandelion seed: the whole of her ahead, and everything lost that the
+  // lamps have shown there where it lies.
+  glide: {
+    night: night('sheep', ['milk'], ['palmstead', 'dairy', 'lips', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southEast', 'wool', 'book'], 7, { lamps: { northWest: true, southWest: true }, post: { spy: 'delivered', mitt: 'delivered' }, seconds: 212, settledAt: 110 }),
+    pose({ game, chase }) {
+      setBreath(0.1);
+      game.pim.placeAt(KNEECAP.x - 6, KNEECAP.z + 5, WEST);
+      game.mode = 'foot';
+      chase.cut(WEST, 0.3);
+      chase.zoom = 0.82;
+      return 20;
+    },
+    after({ game, chase }) {
+      for (const code of ['KeyW', 'Space']) dispatchEvent(new KeyboardEvent('keydown', { code }));
+      for (let i = 0; i < 290; i += 1) {
+        chase.cut(WEST - 0.2, 0.31);
+        game.step(1 / 60);
+      }
     },
   },
   // The long sigh is over and the bed flies: all of her below, from her shirt buttons to the village in her palm,

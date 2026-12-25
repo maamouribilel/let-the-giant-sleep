@@ -502,6 +502,10 @@ export function createGame({ world, input, chase, sound, hud, night }) {
         chase.shake = Math.max(chase.shake, clamp(events.landed / 50, 0, 0.6));
       }
       if (events.bounced) sound.play('boing');
+      if (pim.gliding && !night.told.seed) {
+        night.told.seed = true;
+        hud.banner('A dandelion seed', 'It makes no noise, and from up here you see what is lost.', 'lamp');
+      }
       const speed = Math.hypot(pim.vx, pim.vz);
       night.metres += speed * dt;
       Object.assign(game.at, { x: pim.x, y: pim.y, z: pim.z, heading: pim.heading, speed });
@@ -633,7 +637,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       pim.z = bed.z;
       pim.pose(dt, time, seat);
     } else pim.pose(dt, time);
-    const shotMode = { thrown: 'air', leap: leap?.back, still: 'foot' }[game.mode] ?? game.mode;
+    const shotMode = pim.gliding && game.mode === 'foot' ? 'glide' : { thrown: 'air', leap: leap?.back, still: 'foot' }[game.mode] ?? game.mode;
     const toward = hand.going ? Math.atan2(hand.going.wrist[0] - game.at.x, hand.going.wrist[1] - game.at.z) : 0;
     chase.step(dt, { ...game.at, mode: shotMode, toward }, input.takeLook());
     game.motes.step(dt, game.at, viewHeight);

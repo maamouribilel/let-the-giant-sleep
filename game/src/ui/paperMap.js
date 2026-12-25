@@ -258,12 +258,19 @@ export function nameSpot(pen, x, z, scale, { size, fill, name, path, taken, belo
   return [Math.min(a, u - r), Math.min(b, v - r), Math.max(c, u + r), Math.max(d, v + r)];
 }
 
-/** What her hand would do there, sewn on a tag over the back of it, or `at` another point in its own frame. Returns the box it takes up on paper. */
-export function nameHand(pen, rest, scale, words, fill, at = [34, 0]) {
-  const [u, v] = toMap(...handToPlan(rest, ...at)).map((n) => n * scale);
+/** Where a tag may move to when something else is in its place: down, up, or further off. */
+const SHIFTS = [[0, 0], [0, 46], [0, -46], [70, 0], [-70, 0], [60, 60], [-60, 60], [60, -60], [-60, -60], [0, 92], [0, -92]];
+
+/** What her hand would do there, sewn on a tag over the back of it, or `at` another point in its own frame, clear of the boxes in `taken`. Returns the box it takes up on paper. */
+export function nameHand(pen, rest, scale, words, fill, taken, at = [34, 0]) {
+  let [u, v] = toMap(...handToPlan(rest, ...at)).map((n) => n * scale);
   const size = 36 * scale;
   pen.font = `700 ${Math.round(size)}px ${LETTERING}`;
   const half = pen.measureText(words).width / 2 + size * 0.5;
+  const clear = ([x, y]) => taken.every((o) => u + x * scale + half < o[0] || u + x * scale - half > o[2] || v + y * scale + size < o[1] || v + y * scale - size > o[3]);
+  const [x, y] = SHIFTS.find(clear) ?? SHIFTS[0];
+  u += x * scale;
+  v += y * scale;
   pen.beginPath();
   pen.roundRect(u - half, v - size * 0.75, half * 2, size * 1.5, size * 0.5);
   pen.fillStyle = fill.replace(/[\d.]+\)$/, '1)'); // solid, whatever the hand is filled with

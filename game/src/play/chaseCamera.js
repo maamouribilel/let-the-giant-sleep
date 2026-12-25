@@ -83,9 +83,9 @@ export function createChaseCamera() {
       chase.pitch = lerp(chase.pitch, 0.3, 1 - Math.exp(-1.2 * dt));
     }
 
-    const far = { foot: 7.4, lift: 11, air: 15, carried: 70, bed: 10.6 + pace * 0.13, fly: 17 }[who.mode] * chase.zoom;
+    const far = { foot: 7.4, glide: 12, lift: 11, air: 15, carried: 70, bed: 10.6 + pace * 0.13, fly: 17 }[who.mode] * chase.zoom;
     distance = fresh ? far : damp(distance, far, 2.6, dt);
-    const lift = riding ? 2.7 : 1.7;
+    const lift = { bed: 2.7, fly: 2.7, glide: 2.5 }[who.mode] ?? 1.7;
     want.set(who.x, who.y + lift, who.z);
     if (fresh) target.copy(want);
     else {
@@ -95,10 +95,17 @@ export function createChaseCamera() {
       if (target.distanceTo(want) > 30) target.copy(want);
     }
 
+    // Under the seed, look down over what lies ahead.
+    if (who.mode === 'glide') {
+      const back = smoothstep(0.8, 2.4, chase.idle);
+      chase.yaw += angleDelta(chase.yaw, who.heading) * (1 - Math.exp(-0.9 * back * dt));
+      chase.pitch = lerp(chase.pitch, 0.3, 1 - Math.exp(-1.1 * back * dt));
+    }
+
     // On foot Pim walks a little left of the middle. Stand still, and the camera steps further aside to frame
     // what lies ahead.
     still = pace < 0.4 && who.mode === 'foot' ? still + dt : 0;
-    const wantAside = who.mode === 'foot' ? lerp(0.7, 1.45, smoothstep(0.7, 2.2, still)) * Math.min(1, chase.zoom) : 0;
+    const wantAside = who.mode === 'foot' ? lerp(0.7, 1.45, smoothstep(0.7, 2.2, still)) * Math.min(1, chase.zoom) : who.mode === 'glide' ? 2.4 * chase.zoom : 0;
     aside = fresh ? wantAside : damp(aside, wantAside, 2.4, dt);
     const flat = Math.cos(chase.pitch) * distance;
     const sideX = -Math.cos(chase.yaw) * aside;

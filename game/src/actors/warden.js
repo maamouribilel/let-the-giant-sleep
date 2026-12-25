@@ -9,11 +9,16 @@ import { clamp, damp, dampAngle, lerp } from '../util/math.js';
 import { surfaceAt, heightAt } from '../world/land.js';
 import { floorAt } from '../world/landmarks.js';
 import { trunksNear } from '../world/flora.js';
+import { buildSeed, holdSeed } from './dandelionSeed.js';
 
 const WALK = 7.4;
 const TIPTOE = 2.7;
 const JUMP = 8.2;
 const GRAVITY = 21;
+/** Under the seed: how fast Pim comes down, how much her breath holds up, and how far it carries. */
+const SINK = 3.6;
+const GUST = 1.4;
+const DRIFT = 3;
 const LINKS = 11;
 const LINK = 0.25;
 const COAT = '#f5ae1b';
@@ -131,13 +136,15 @@ export function buildPim() {
     limbs[side === 1 ? 'right' : 'left'] = { arm, leg };
   }
   const { staff, lantern, flame } = buildStaff(part);
-  root.add(staff);
+  const seed = buildSeed(part);
+  seed.material = cloth({ vertexColors: true, side: THREE.DoubleSide }, { still: true, backlit: 1, color: 'emissiveExtra += vec3(0.32, 0.3, 0.27);' });
+  root.add(staff, seed);
 
   // Scarf: a wrap at the neck, then the ribbon that trails in the wind (placed in the world, not on the body).
   body.add(part([piece(tube(0.25, 0.31, 0.12, 14), RED, { at: [0, 1.25, 0] }), piece(tube(0.29, 0.27, 0.09, 14), '#fff0d2', { at: [0.02, 1.33, 0], turn: [0.08, 0, 0.06] }), piece(ball(0.1, 1), RED, { at: [-0.12, 1.24, -0.27] })]));
   const scarf = buildScarf();
   const links = Array.from({ length: LINKS }, () => ({ at: new THREE.Vector3() }));
-  return { root, body, head, limbs, staff, lantern, flame, scarf, links };
+  return { root, body, head, limbs, staff, lantern, flame, seed, scarf, links };
 }
 
 const wind = { x: 0, z: 0 };
@@ -185,7 +192,7 @@ export function createWarden(scene) {
   const pim = {
     model,
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, heading: 0,
-    grounded: true, tiptoe: false, humming: false, stride: 0, airTime: 0, squash: 0,
+    grounded: true, tiptoe: false, humming: false, stride: 0, airTime: 0, squash: 0, gliding: false, spread: 0,
     /** Set while something else moves Pim: riding, thrown by a sneeze, on a lift. */
     carried: false,
   };
@@ -242,16 +249,18 @@ export function createWarden(scene) {
     if (!pim.grounded) {
       pim.airTime += dt;
       pim.vy -= GRAVITY * dt;
-      // Coat held open: down you come, slowly, and wherever you point.
+      // The seed held up: down you come, slowly, wherever you point, and her breath bears you along.
       pim.gliding = glide && pim.airTime > 0.45 && pim.vy < -3;
       if (pim.gliding) {
-        pim.vy = damp(pim.vy, -4.4, 8, dt);
-        pim.vx = damp(pim.vx, move.x * 14, 1.6, dt);
-        pim.vz = damp(pim.vz, move.z * 14, 1.6, dt);
+        windAt(pim.x, pim.z, wind);
+        pim.vy = damp(pim.vy, -SINK + Math.min(1.6, Math.hypot(wind.x, wind.z) * GUST), 8, dt);
+        pim.vx = damp(pim.vx, move.x * 14 + wind.x * DRIFT, 1.6, dt);
+        pim.vz = damp(pim.vz, move.z * 14 + wind.z * DRIFT, 1.6, dt);
       }
       pim.y += pim.vy * dt;
       if (pim.y <= floor) {
         pim.y = floor;
+        pim.gliding = false;
         const hit = -pim.vy;
         const spring = surfaceAt(pim.x, pim.z).bounce;
         if (hit * spring > 3.2) {
@@ -300,6 +309,7 @@ export function createWarden(scene) {
       limbs.right.arm.rotation.set(-1.2 - riding.sail * 1.1, 0, -0.2);
       head.rotation.set(0.08, riding.look * 0.7, 0);
       model.staff.visible = false;
+      model.seed.visible = false;
     } else {
       root.position.set(pim.x, pim.y, pim.z);
       root.rotation.set(0, pim.heading, 0);
@@ -312,6 +322,14 @@ export function createWarden(scene) {
         limbs.left.arm.rotation.set(-swing * 0.8 - (pim.tiptoe ? 0.7 : 0), 0, pim.tiptoe ? -0.6 : -0.12);
         // The hand on the staff: forward and out, following it as it is planted and drawn back.
         limbs.right.arm.rotation.set(-1.15 - swing * 0.22, 0, pim.tiptoe ? 0.5 : 0.42);
+      } else if (pim.gliding) {
+        // One hand up on the stem, the staff held out, legs trailing.
+        const sway = Math.sin(time * 2.2) * 0.12;
+        body.rotation.x = 0.1 + clamp(speed / 14, 0, 1) * 0.22;
+        limbs.left.leg.rotation.set(0.62 + sway, 0, -0.06);
+        limbs.right.leg.rotation.set(0.3 - sway, 0, 0.06);
+        limbs.left.arm.rotation.set(-2.95, 0, 0.22);
+        limbs.right.arm.rotation.set(-0.7, 0, 0.9);
       } else {
         const flail = Math.sin(time * 14) * clamp(pim.airTime - 0.7, 0, 1);
         limbs.left.leg.rotation.set(0.5 + flail * 0.4, 0, 0);
@@ -321,6 +339,8 @@ export function createWarden(scene) {
       }
       head.rotation.set(pim.humming ? -0.22 : Math.sin(time * 0.9) * 0.03, Math.sin(time * 0.43) * 0.12, 0);
       holdStaff(time, speed, swing);
+      pim.spread = damp(pim.spread, pim.gliding && !pim.grounded ? 1 : 0, pim.gliding ? 9 : 16, dt);
+      holdSeed(model.seed, pim.spread, { time, ahead: clamp(speed / 14, 0, 1) });
       body.scale.set(1 + pim.squash * 0.35, 1 - pim.squash * 0.5, 1 + pim.squash * 0.35);
     }
     trailScarf(model, dt, time, riding ? riding.motion : { x: pim.vx, z: pim.vz });
