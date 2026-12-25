@@ -1,6 +1,6 @@
-// The four pictures the game is shown by, each a real moment of play set up from ?shot=<name>:
-// the same world, the same rules and the same interface, started from a fixed spot, breath and hour.
-// tools/capture.mjs takes them.
+// The pictures the game is shown by, and a few scenes more to test with, each a real moment of play set up
+// from ?shot=<name>: the same world, the same rules and the same interface, started from a fixed spot,
+// breath and hour. shots.json says which four are shown, and tools/capture.mjs takes them.
 import { BUTTONS } from './finds/lostButtons.js';
 import { heightAt } from './world/land.js';
 import { setBreath } from './giant/herBreath.js';

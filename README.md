@@ -4,12 +4,12 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/maamouribilel/let-the-giant-sleep/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/maamouribilel/let-the-giant-sleep/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
-She is the whole world, a mile of her, and she is having a bad night. You are Pim, the night warden, and
+She is the whole world, over a kilometre of her, and she is having a bad night. You are Pim, the night warden, and
 the open world you look after is a giant asleep under a patchwork quilt of fields: the map is her
 portrait. Cross her on foot or in a brass bed with a sheet for a sail, driven by her own breath, and
 settle the five things that are troubling her. Wake her, and the map moves.
 
-![Pim on foot on the giant's knee beside the sail-bed, three ways lit up toward her sleeping face, and her hand coming down across one of them](screenshots/1-cover.jpg)
+![Pim on foot beside the sail-bed, three ways lit up toward the giant's sleeping face, and her hand in the air, about to come down on a road](screenshots/1-cover.jpg)
 
 ## Run it
 
@@ -25,6 +25,10 @@ build: Node 22 or newer runs the little server, and `game/` is plain static file
 - **Three ways to anywhere, each with its price.** The quiet way keeps to felt roads and quilt. The
   quick way cuts across bare skin, and she feels it. Or let her itch and ride there on the back of her
   hand. Every way says what it takes, in time and in sleep, and what you would find along it.
+- **Face to face.** Halfway through a ride her hand stops before her own sleeping face. Hum to her until
+  the moon is full, let go in time, and she sleeps a moon deeper.
+- **Look, and you know it.** Rest your eyes on a far landmark or a lost button for a moment, and it is
+  named, flagged with how far off it is, and on your map for good.
 - **Her hand is part of the land.** Make too much noise and she reaches for the itch: her arm comes
   down somewhere else, shuts the road under it and opens the one it lay on. There are seven places
   where it rests, and the planner, the map and the trails follow it at once.
@@ -58,10 +62,10 @@ build: Node 22 or newer runs the little server, and `game/` is plain static file
 | --- | --- |
 | `game/src/main.js` | opens the page and runs the frame loop |
 | `game/src/play/` | the rules of the night, what happened so far, where you have been, camera, input, saving |
-| `game/src/giant/` | her body and her free arm written as land, the hand that shuts roads and its seven rests, her breath, how noise stirs her, the striking clock |
-| `game/src/route/` | the planner, the three ways and what each costs, what you would pass, the lights that show them |
-| `game/src/errands/`, `game/src/finds/` | the night post; lost buttons and bedpost lamps |
-| `game/src/troubles/` | the five troubles and the long sigh |
+| `game/src/giant/` | her body and her free arm written as land, the hand that shuts roads and its seven rests, humming to her, her breath, how noise stirs her, the striking clock |
+| `game/src/route/` | the planner, the three ways and what each costs, the ride on her hand, the lights that show them |
+| `game/src/errands/`, `game/src/finds/` | the night post; what you notice, lost buttons, places and bedpost lamps |
+| `game/src/troubles/` | the five troubles, what settling one brings, and the long sigh |
 | `game/src/actors/` | the warden and the dandelion seed, the sail-bed and its fittings, the sheep, the villagers |
 | `game/src/world/` | terrain, roads, plants, landmarks, everything that ever fell into the bed, sky, and the evening getting darker |
 | `game/src/ui/`, `game/src/audio/` | interface, paper map and logbook; every sound, made in code |
