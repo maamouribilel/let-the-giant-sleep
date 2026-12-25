@@ -61,23 +61,26 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 .ways { position: absolute; display: grid; gap: 7px; width: max-content; min-width: 306px; }
 #ways { left: 20px; bottom: 18px; }
 .ways button {
-  white-space: nowrap; display: grid; grid-template-columns: 32px 1fr auto auto; column-gap: 10px; align-items: center; border: 0; border-radius: 12px; padding: 1px 9px 2px 5px;
+  white-space: nowrap; display: grid; grid-template-columns: 32px 1fr auto auto; column-gap: 11px; align-items: center; border: 0; border-radius: 12px; padding: 1px 9px 2px 5px;
   text-align: left; color: #fff8e6; background: none; font: 700 21px/1.04 var(--label); -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; stroke-linejoin: round;
 }
 .ways .quiet { --way: #15766c; }
 .ways .quick { --way: #c2560e; }
 .ways .ride { --way: #7350b4; }
 .ways kbd { grid-row: span 2; margin: 0; padding: 0; height: 32px; font: 700 22px/32px var(--label); color: #fff8e6; background: var(--way); box-shadow: 0 0 0 2px var(--outline); border-radius: 9px; -webkit-text-stroke: 0; }
-.ways b { font-size: 21px; line-height: 0.95; color: #ffd27a; }
 .ways strong { font-size: 24px; line-height: 0.95; font-variant-numeric: tabular-nums; }
-.ways em { grid-column: 2 / -1; font: 700 19.5px/1.04 var(--label); color: #ffe9b8; }
+.ways em { grid-column: 2 / -1; font: 700 19.5px/1.04 var(--label); }
+.ways small { font-size: inherit; color: #ffd27a; }
+.ways i { font-style: normal; color: #ffc6b6; }
+.ways i:not(:empty) + b { margin-left: 10px; }
+.ways b { color: #a4f5e4; }
 .ways .chosen { background: var(--way); box-shadow: 0 0 0 2px #fff8e6, 0 0 0 4px var(--outline); -webkit-text-stroke: 0; }
 .ways .chosen kbd { background: #fff8e6; color: var(--ink); box-shadow: none; }
 .tucked button:not(.chosen) { display: none; }
 
 /* her hand is on its way down across it */
 .ways .shut { --way: #a8262c; }
-.ways .shut em { color: #ffc2b4; animation: warn 0.5s ease-in-out infinite alternate; }
+.ways .shut i { color: #ffc2b4; animation: warn 0.5s ease-in-out infinite alternate; }
 @keyframes warn { from { opacity: 0.6; } to { opacity: 1; } }
 
 /* wind and speed, only while riding */
@@ -164,7 +167,6 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #map-help { position: absolute; left: 28px; bottom: 20px; margin: 0; font: 700 20px/1.2 var(--label); color: var(--ink); }
 #map-ways { right: 24px; top: 20px; gap: 12px; }
 #map-ways button { background: var(--way); padding: 5px 12px 7px 8px; font-size: 29px; box-shadow: 0 0 0 3px var(--outline); -webkit-text-stroke: 0; }
-#map-ways b { font-size: 28px; }
 #map-ways strong { font-size: 34px; }
 #map-ways em { font-size: 26px; }
 #map-ways .chosen { box-shadow: 0 0 0 3px #fff8e6, 0 0 0 7px var(--outline); }

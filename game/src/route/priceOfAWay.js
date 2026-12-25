@@ -24,20 +24,24 @@ export function secondsFor(points, { riding, surfaceAt }) {
 const HALF = 40;
 const NEARLY = 72;
 
-/** { seconds, moons, shuts, shut, words, finds }: what a way asks of you and of her, and what it has for you. `things` is all there is left to find. */
+/**
+ * { seconds, moons, shuts, shut, pays, gets }: what a way takes, from you and from her, and what it is good for.
+ * `pays` and `gets` are the words on its tag, on top of the seconds and the moons. `things` is all there is left to find.
+ */
 export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, things }) {
   const seconds = route.ride ? route.seconds : secondsFor(route.points, { riding, surfaceAt });
   const struck = moonsForStrikes(night, strikesIn(night, seconds));
-  const finds = whatYouPass(route.ride ? [...route.points, ...route.after] : route.points, things);
   const lies = hand.going ?? hand.rest;
-  /** `noise` is the moons it costs her to be woken by this way, and `rest` where her hand ends up. */
+  const finds = whatYouPass(route.ride ? [...route.points, ...route.after] : route.points, things);
+  /** `noise` is the moons it costs her to be woken by this way, `rest` where her hand ends up, `calm` what is left to say if she sleeps on. */
   const bill = (noise, rest, calm) => {
     const moons = noise + struck;
-    const words = moons > stir.moons ? 'she turns over!' : rest ? `shuts ${roadOf(rest)}, opens ${roadOf(lies)}` : struck > 0 ? `strikes ${hourName(hourOf(night.seconds) + 1)}` : calm;
-    return { seconds, moons, shuts: rest, words, finds };
+    if (noise > stir.moons - struck) return { seconds, moons, shuts: rest, pays: 'she turns over!', gets: '' };
+    if (rest) return { seconds, moons, shuts: rest, pays: `shuts ${roadOf(rest)}`, gets: `opens ${roadOf(lies)}` };
+    return { seconds, moons, shuts: null, pays: struck > 0 ? `strikes ${hourName(hourOf(night.seconds) + 1)}` : calm, gets: finds || `there by ${clockTime(night.seconds + seconds)}` };
   };
   if (route.ride) return bill(RIDE_COSTS, route.rest);
-  if (hand.going && runsUnder(route, hand.lies)) return { ...bill(0, hand.going), shut: true, words: 'her hand falls on it' };
+  if (hand.going && runsUnder(route, hand.lies)) return { ...bill(0, null, ''), shut: true, pays: 'her hand falls on it', gets: '' };
   let level = hand.going ? 0 : stir.level;
   let most = level;
   let [x, z, weight] = [0, 0, 0];
@@ -53,5 +57,5 @@ export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, thing
     weight += felt;
     if (level >= 100) return bill(REACH_COSTS, reachFor(x / weight, z / weight, lies));
   }
-  return bill(0, null, most > NEARLY ? 'nearly wakes her' : most > HALF ? 'half wakes her' : `there by ${clockTime(night.seconds + seconds)}`);
+  return bill(0, null, most > NEARLY ? 'nearly wakes her' : most > HALF ? 'half wakes her' : '');
 }
