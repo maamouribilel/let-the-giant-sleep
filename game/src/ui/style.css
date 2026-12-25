@@ -34,13 +34,13 @@ kbd {
 i > b { display: block; height: 100%; border-radius: inherit; background: currentColor; }
 
 /* words that stand straight on the world: cream, with a thick dark outline */
-#headline h1, #headline p, #task h2, #task p, #task-gauge, #place-names span, #sleep strong, #wind p, #prompt, #spoken, #toasts div, #banner h1, #banner p {
-  color: #fff8e6; -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; stroke-linejoin: round;
+#headline h1, #headline p, #task h2, #task p, #task-gauge, #place-names span, #sleep strong, #wind p, #prompt, #spoken, #tally, #news, #toasts div, #banner h1, #banner p {
+  color: #fff8e6; -webkit-text-stroke: 3.2px var(--outline); paint-order: stroke fill; stroke-linejoin: round;
 }
 #top-left { position: absolute; left: 22px; top: 12px; width: 440px; display: grid; gap: 9px; justify-items: start; }
 #headline { animation: arrive 0.8s ease-out; transition: opacity 0.8s; }
 #headline.leaving { opacity: 0; }
-#headline h1 { margin: 0; font: 900 36px/1 var(--display); letter-spacing: -0.03em; -webkit-text-stroke-width: 8px; white-space: nowrap; }
+#headline h1 { margin: 0; font: 900 36px/1 var(--display); letter-spacing: -0.03em; -webkit-text-stroke-width: 6.5px; white-space: nowrap; }
 #headline p { margin: 4px 0 0; font: 700 22px/1.12 var(--label); width: 420px; }
 #headline p b { color: #ffd27a; font-weight: 700; }
 #task { display: grid; grid-template-columns: 46px 1fr; gap: 11px; align-items: center; width: max-content; max-width: 400px; }
@@ -62,7 +62,7 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #ways { left: 20px; bottom: 18px; }
 .ways button {
   white-space: nowrap; display: grid; grid-template-columns: 30px 1fr auto auto; column-gap: 11px; align-items: center; border: 0; border-radius: 12px; padding: 0 8px 1px 5px;
-  text-align: left; color: #fff8e6; background: none; font: 700 21px/1.04 var(--label); -webkit-text-stroke: 3.6px var(--outline); paint-order: stroke fill; stroke-linejoin: round;
+  text-align: left; color: #fff8e6; background: none; font: 700 21px/1.04 var(--label); -webkit-text-stroke: 3px var(--outline); paint-order: stroke fill; stroke-linejoin: round;
 }
 .ways .quiet { --way: #15766c; }
 .ways .quick { --way: #c2560e; }
@@ -74,8 +74,9 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 .ways i { font-style: normal; color: #ffc6b6; }
 .ways i:not(:empty) + b { margin-left: 10px; }
 .ways b { color: #a4f5e4; }
-.ways .chosen { background: var(--way); box-shadow: 0 0 0 2px #fff8e6, 0 0 0 4px var(--outline); -webkit-text-stroke: 0; }
-.ways .chosen kbd { background: #fff8e6; color: var(--ink); box-shadow: none; }
+/* On the glass the way you follow is marked by its number alone, as it is by its trail on the ground. */
+#ways .chosen kbd { box-shadow: 0 0 0 3px #fff8e6, 0 0 0 6px var(--outline); }
+#ways .chosen { color: #c9fff2; }
 .tucked button:not(.chosen) { display: none; }
 
 /* her hand is on its way down across it */
@@ -102,7 +103,7 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #sleep p { margin: 0; }
 #sleep strong { display: block; font: 700 21px/1.1 var(--label); }
 #sleep i { display: block; height: 10px; margin-top: 4px; border-radius: 6px; background: var(--outline); border: 2px solid var(--outline); overflow: hidden; color: #9db4ff; }
-#moons-deep { display: block; white-space: nowrap; margin-top: 3px; font: 700 20px/1.1 var(--label); color: #ffd98a; -webkit-text-stroke: 5px var(--outline); paint-order: stroke fill; stroke-linejoin: round; }
+#moons-deep { display: block; white-space: nowrap; margin-top: 3px; font: 700 20px/1.1 var(--label); color: #ffd98a; -webkit-text-stroke: 3.4px var(--outline); paint-order: stroke fill; stroke-linejoin: round; }
 #moons { display: flex; justify-content: center; gap: 3px; margin-top: 5px; }
 #moons svg { width: 23px; height: 23px; padding: 3px; border-radius: 50%; background: var(--outline); fill: none; stroke: #7d6a86; stroke-width: 2; stroke-linejoin: round; display: block; }
 #moons .have svg { fill: #ffd27a; stroke: #ffd27a; }
@@ -112,7 +113,7 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 @keyframes tremble { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(2px, -1px); } 70% { transform: translate(-2px, 1px); } }
 
 /* words in the world */
-#place-names span { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center; font: 700 21px/1 var(--label); -webkit-text-stroke-width: 4px; }
+#place-names span { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center; font: 700 21px/1 var(--label); }
 #place-names small { display: block; font-size: 18px; line-height: 1.1; color: #ffe9b8; }
 #place-names .itch { font-size: 24px; color: #ffc2b4; }
 #place-names .itch small { font-size: 20px; color: #fff8e6; }
@@ -124,6 +125,19 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #place-names .find small { display: inline; margin-left: 7px; }
 #place-names .clock { font-size: 23px; color: #ffd98a; }
 #place-names .clock small { font-size: 20px; color: #fff8e6; }
+/* the night so far, line by line: on the map, and the latest of it on the glass */
+.lines { margin: 0; padding: 0; list-style: none; font: 700 21px/1.16 var(--label); }
+.lines li { white-space: nowrap; }
+.lines i { font-style: normal; }
+.lines time { display: inline-block; color: #cdb9c6; }
+.lines .more { color: #8ff0dc; }
+.lines .less { color: #ffb3a0; }
+.lines b { margin-left: 4px; }
+#news { position: absolute; left: 612px; bottom: 16px; }
+#hud:has(#wind:not([hidden]), #prompt:not([hidden]), #spoken:not([hidden])) #news { display: none; }
+#tally { position: absolute; right: 0; top: 95px; margin: 0; display: grid; grid-template-columns: max-content max-content; gap: 0 14px; font: 700 19px/1.12 var(--label); }
+#tally svg { display: none; }
+#tally small { font-size: inherit; color: #ffe9b8; }
 /* What you can do, and under it what somebody is saying. The wind stands below them while you ride. */
 #hud:has(#wind:not([hidden])) #voices { bottom: 120px; }
 #voices { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; }
@@ -160,17 +174,14 @@ i > b { display: block; height: 100%; border-radius: inherit; background: curren
 #world-map header small { font-size: inherit; }
 #map-log { position: absolute; right: 24px; bottom: 74px; padding: 9px 18px 12px; border-radius: 16px; background: var(--outline); color: #fff8e6; }
 #map-log h2 { margin: 0 0 3px; font: 900 34px/1.1 var(--display); color: #ffd27a; }
-#map-log ol { margin: 0; padding: 0; list-style: none; }
-#map-log li { font: 700 29px/1.24 var(--label); white-space: nowrap; }
-#map-log time { display: inline-block; min-width: 82px; color: #cdb9c6; }
-#map-log b { margin-left: 10px; }
-#map-log .more { color: #7fe0cd; }
-#map-log .less { color: #ffa58f; }
+#map-log li { font-size: 29px; line-height: 1.24; }
+#map-log time { min-width: 82px; }
 #map-help { position: absolute; left: 28px; bottom: 20px; margin: 0; font: 700 20px/1.2 var(--label); color: var(--ink); }
 #map-ways { right: 24px; top: 20px; gap: 12px; }
 #map-ways button { background: var(--way); padding: 5px 12px 7px 8px; font-size: 29px; box-shadow: 0 0 0 3px var(--outline); -webkit-text-stroke: 0; }
 #map-ways strong { font-size: 34px; }
 #map-ways em { font-size: 26px; }
+#map-ways .chosen kbd { background: #fff8e6; color: var(--ink); }
 #map-ways .chosen { box-shadow: 0 0 0 3px #fff8e6, 0 0 0 7px var(--outline); }
 #world-map > nav { position: absolute; right: 24px; bottom: 20px; display: flex; gap: 12px; }
 #world-map > nav button { border: 0; border-radius: 12px; padding: 8px 16px 8px 11px; font: 700 20px/1.2 var(--label); color: #fff8e6; background: var(--outline); }

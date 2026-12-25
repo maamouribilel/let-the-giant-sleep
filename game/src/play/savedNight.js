@@ -17,8 +17,9 @@ export function newNight() {
     told: {},
     /** The trouble on the task card. */
     tracked: 'milk',
-    /** Where her free hand lies, how many moons deep she sleeps, how often she has reached, how often you rode along, and how often she turned right over. */
+    /** Where her free hand lies and where it lay before, how many moons deep she sleeps, how often she has reached, how often you rode along, and how often she turned right over. */
     hand: 'belly',
+    handLeft: 'belly',
     moons: 5,
     wakings: 0,
     rides: 0,
@@ -28,6 +29,8 @@ export function newNight() {
     settledAt: null,
     /** What the night has brought so far, line by line. */
     log: [],
+    /** Where you have been, as [x, z] every few steps. */
+    tracks: [],
     metres: 0,
     done: false,
   };

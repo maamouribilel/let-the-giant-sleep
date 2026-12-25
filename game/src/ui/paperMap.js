@@ -147,6 +147,58 @@ export function drawHand(pen, rest, scale, weight, color, fill = null) {
   pen.setLineDash([]);
 }
 
+/** A quarter of her whose bedpost lamp is not lit yet: still in the night, with what is lost there to be found. */
+export function shadeQuarter(pen, post, scale) {
+  const [mu, mv] = toMap(0, 0);
+  const [wide, tall] = [post.x > 0 ? PORTRAIT.width - mu : mu, post.z > 0 ? PORTRAIT.height - mv : mv];
+  const [u, v] = [post.x > 0 ? mu : 0, post.z > 0 ? mv : 0];
+  pen.save();
+  pen.globalCompositeOperation = 'multiply';
+  const night = pen.createRadialGradient((post.x > 0 ? PORTRAIT.width : 0) * scale, (post.z > 0 ? PORTRAIT.height : 0) * scale, 0, (post.x > 0 ? PORTRAIT.width : 0) * scale, (post.z > 0 ? PORTRAIT.height : 0) * scale, Math.hypot(wide, tall) * scale);
+  night.addColorStop(0, '#4a4392');
+  night.addColorStop(0.75, '#7a72c0');
+  night.addColorStop(1, '#a49bdc');
+  pen.fillStyle = night;
+  pen.fillRect(u * scale, v * scale, wide * scale, tall * scale);
+  pen.restore();
+}
+
+/** Your own footprints. */
+export function drawTracks(pen, tracks, scale) {
+  for (const [ink, r] of [['rgba(40, 24, 40, 0.8)', 5.4], ['#fff3d0', 3.4]]) {
+    pen.fillStyle = ink;
+    pen.beginPath();
+    for (const [x, z] of tracks) {
+      const [u, v] = toMap(x, z);
+      pen.moveTo((u + r) * scale, v * scale);
+      pen.arc(u * scale, v * scale, r * scale, 0, Math.PI * 2);
+    }
+    pen.fill();
+  }
+}
+
+/** An arrow from where her hand lay to where it lies now. */
+export function drawMove(pen, from, to, scale) {
+  const [a, b] = [from, to].map((rest) => toMap(...handToPlan(rest, 20, 0)).map((n) => n * scale));
+  const [du, dv] = [b[0] - a[0], b[1] - a[1]];
+  const [cu, cv] = [(a[0] + b[0]) / 2 - dv * 0.35, (a[1] + b[1]) / 2 + du * 0.35];
+  const turn = Math.atan2(b[1] - cv, b[0] - cu);
+  const size = 26 * scale;
+  for (const [ink, wide] of [['rgba(40, 24, 40, 0.85)', 15], ['#fff3d0', 8]]) {
+    pen.strokeStyle = pen.fillStyle = ink;
+    pen.lineWidth = wide * scale;
+    pen.beginPath();
+    pen.moveTo(...a);
+    pen.quadraticCurveTo(cu, cv, b[0] - Math.cos(turn) * size * 0.7, b[1] - Math.sin(turn) * size * 0.7);
+    pen.stroke();
+    const tip = size * (wide === 15 ? 1.2 : 0.95);
+    pen.beginPath();
+    pen.moveTo(b[0] + Math.cos(turn) * (tip - size * 0.95) , b[1] + Math.sin(turn) * (tip - size * 0.95));
+    for (const side of [-1, 1]) pen.lineTo(b[0] - Math.cos(turn + side * 0.55) * tip * 1.15, b[1] - Math.sin(turn + side * 0.55) * tip * 1.15);
+    pen.fill();
+  }
+}
+
 export function drawArrow(pen, x, z, heading, scale, size) {
   const [u, v] = toMap(x, z);
   pen.save();

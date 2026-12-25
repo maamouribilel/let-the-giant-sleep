@@ -61,7 +61,6 @@ export function createNightPost(game) {
 
   function handOver(letter) {
     game.night.post[letter.id] = 'delivered';
-    writeDown(game.night, `Letter to ${letter.reader.name}`);
     letter.reader.talk = 1;
     if (game.pin?.letter === letter.id) game.clearPin();
     game.bed.trim();
@@ -70,6 +69,7 @@ export function createNightPost(game) {
     game.motes.burst(letter.reader.x, game.at.y + 2.2, letter.reader.z, letter.color, 26, 4.5);
     game.say(`${letter.reader.name} reads`, letter.read);
     const tip = returnTheFavour(letter.reader);
+    writeDown(game.night, `Letter to ${letter.reader.name}`, 0, tip ? 'a button shown' : '');
     if (post.delivered().length === letters.length) game.hud.banner('The night post is in', 'Seven letters, and seven pennants flying from your bed.', 'gear');
     else game.hud.toast(`Letter ${post.delivered().length} of ${letters.length}${tip ? ': they mark a lost button on your map' : ''}`);
     game.autosave();

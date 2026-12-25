@@ -2,7 +2,6 @@
 // the same world, the same rules and the same interface, started from a fixed spot, breath and hour.
 // tools/capture.mjs takes them.
 import { setBreath } from './giant/herBreath.js';
-import { KNEECAP } from './giant/anatomy.js';
 import { restById } from './giant/sevenHandRests.js';
 
 const WEST = -Math.PI / 2;
@@ -18,8 +17,16 @@ const night = (tracked, settled, found, buttons, more = {}) => () => ({
   told: { ...TAUGHT },
   ...more,
 });
-/** The night so far, as it would be written down: [seconds, words, moons]. */
-const LOG = [[40, 'Hip Climb shut', -1], [112, 'Warm Milk settled', 1], [196, 'Chest shut', -2], [250, 'Tickled Nose settled', 1], [300, 'Slept through ten', 0], [462, 'Belly shut', -1]].map(([at, words, moons]) => ({ at, words, moons }));
+/** The night so far, as it would be written down: [seconds, what happened, moons, what came of it]. */
+const line = ([at, words, moons = 0, gain = '']) => ({ at, words, moons, gain });
+const LOG = [[40, 'Chest shut', -1, 'Top Quilt open'], [112, 'Warm Milk settled', 1], [196, 'Top Quilt shut', -2, 'Chest open'], [250, 'Tickled Nose settled', 1], [300, 'Slept through ten'], [462, 'Belly shut', -1, 'Top Quilt open']].map(line);
+const EARLY_LOG = [[214, 'Letter to Mitten', 0, 'a button shown'], [229, 'Belly shut', -1, 'Top Quilt open']].map(line);
+/** The way walked so far, from corner to corner, as footprints. */
+const walked = (...corners) => corners.slice(1).flatMap(([x, z], i) => {
+  const [a, b] = corners[i];
+  const steps = Math.round(Math.hypot(x - a, z - b) / 24);
+  return Array.from({ length: steps }, (_, k) => [a + ((x - a) * k) / steps, b + ((z - b) * k) / steps]);
+});
 const press = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
 
 /** Put the player on the bed, moving. `up` is metres off the ground. */
@@ -42,6 +49,12 @@ function stand(game, { x, z, heading }) {
   game.nav.plan(x, z);
 }
 
+/** From the foot of the bed, the way up her; and the moment in her breath when the wind blows that way. */
+const UP_HER = -2.09;
+const IN_BREATH = 0.66;
+/** From the south-west bedpost, along her braid and past the Open Book. */
+const DOWN_BRAID = 1.75;
+
 /** Half way through the night post, with a letter still in the satchel; and early on, with most of them waiting. */
 const EARLY_POST = { spy: 'delivered', mitt: 'delivered', pip: 'carried' };
 const POST = { nan: 'delivered', spy: 'delivered', pip: 'carried', curd: 'delivered' };
@@ -50,7 +63,7 @@ export const SCENES = {
   // On foot on the Knee Road with a churn of warm milk on the bed. She has just had enough: her hand is up in
   // the air, red stitches show where it will come down, and that is right across the quick way to her lips.
   cover: {
-    night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles'], 6, { post: EARLY_POST, seconds: 251 }),
+    night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn', 'wool', 'book', 'spectacles'], 6, { post: EARLY_POST, hand: 'middle', handLeft: 'belly', moons: 4, wakings: 1, log: EARLY_LOG, seconds: 251 }),
     pose({ game, chase }) {
       setBreath(0.12);
       game.troubles.byId.milk.load({ level: 92 });
@@ -77,27 +90,26 @@ export const SCENES = {
       return 60;
     },
   },
-  // A moment later in another night: her hand has come down across her middle, and the road up the Belly runs
-  // from under the wheels to under her fingers. Full sail, and nowhere to go but round.
-  moved: {
+  // Far down at her foot end, by day: the bed at full sail up the road from the bedpost, with the whole of
+  // her ahead. Her hand has just come down across the Belly, and the Top Quilt lies open.
+  ride: {
     night: night('milk', [], ['palmstead', 'dairy', 'lips', 'earwell', 'kneecap', 'pinwood', 'heartbeat', 'southWest', 'northWest', 'ribbon', 'fence', 'tarn'], 6, { post: POST, moons: 5, seconds: 175 }),
     pose({ game, chase }) {
       setBreath(0.12);
       game.troubles.byId.milk.load({ level: 92 });
-      const yaw = -130 * (Math.PI / 180);
-      ride(game, { x: 20, z: 230, heading: yaw, speed: 0 });
+      ride(game, { x: 590, z: 212, heading: UP_HER, speed: 0 });
       game.reach(1, restById('middle'));
-      chase.zoom = 0.86;
-      chase.cut(yaw, 0.1);
+      chase.zoom = 0.66;
+      chase.cut(UP_HER, 0.2);
       return 440;
     },
-    /** The bed has stood still for that. Now it goes. */
+    /** The bed has stood still for that. Now it goes, on the breath she draws in. */
     after({ game, chase }) {
-      const yaw = -130 * (Math.PI / 180);
-      ride(game, { x: 44, z: 232, heading: yaw + 0.5, speed: 22 });
-      press('Space');
-      for (let i = 0; i < 40; i += 1) {
-        chase.cut(yaw, 0.1);
+      setBreath(IN_BREATH);
+      ride(game, { x: 560, z: 186, heading: -1.9, speed: 25 });
+      for (const code of ['KeyW', 'Space']) press(code);
+      for (let i = 0; i < 44; i += 1) {
+        chase.cut(UP_HER, 0.2);
         game.step(1 / 60);
       }
     },
@@ -105,7 +117,7 @@ export const SCENES = {
   // The big map: all of her from above. Her hand has moved to her middle and the Belly is shut, so the way from
   // her lips to her cold foot goes round; two more ways, and where each would bring that hand down next.
   map: {
-    night: night('foot', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'toes', 'wool', 'book', 'spectacles', 'slippers'], 7, { lamps: { southWest: true, southEast: true }, post: POST, hand: 'middle', moons: 3, wakings: 3, rides: 1, seconds: 532, settledAt: 250, log: LOG }),
+    night: night('foot', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'toes', 'wool', 'book', 'spectacles', 'slippers'], 7, { lamps: { southWest: true, southEast: true, northWest: true }, post: POST, hand: 'middle', handLeft: 'belly', moons: 3, wakings: 3, tracks: walked([12, 436], [90, 424], [350, 265], [527, 150], [440, 60], [281, -92], [120, 60], [50, 250], [-60, 405], [-251, 397], [-330, 335], [-420, 270], [-470, 150], [-462, 50]), rides: 1, seconds: 532, settledAt: 250, log: LOG }),
     pose({ game, chase }) {
       setBreath(0.2);
       ride(game, { x: -462, z: 40, heading: EAST, speed: 0 });
@@ -133,22 +145,22 @@ export const SCENES = {
       return 40;
     },
   },
-  // Off the top of her knee under a dandelion seed: the whole of her ahead, and everything lost that the
-  // lamps have shown there where it lies.
+  // Down from the south-west bedpost at dusk, under a dandelion seed: her braid and the Open Book below, two
+  // ways lit up through the dark, and everything lost that the lamps have shown there where it lies.
   glide: {
-    night: night('sheep', ['milk'], ['palmstead', 'dairy', 'lips', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southEast', 'wool', 'book'], 7, { lamps: { northWest: true, southWest: true }, post: { spy: 'delivered', mitt: 'delivered' }, seconds: 212, settledAt: 110 }),
+    night: night('sheep', ['milk', 'tickle'], ['palmstead', 'dairy', 'lips', 'nose', 'lashwood', 'kneecap', 'tarn', 'heartbeat', 'ribbon', 'southWest', 'southEast', 'bear', 'wool', 'book'], 7, { lamps: { southWest: true, southEast: true, northWest: true }, post: POST, moons: 4, seconds: 412, settledAt: 250 }),
     pose({ game, chase }) {
       setBreath(0.1);
-      game.pim.placeAt(KNEECAP.x - 6, KNEECAP.z + 5, WEST);
-      game.mode = 'foot';
-      chase.cut(WEST, 0.3);
+      stand(game, { x: -730, z: 412, heading: DOWN_BRAID });
       chase.zoom = 0.82;
+      chase.cut(DOWN_BRAID, 0.28);
       return 20;
     },
     after({ game, chase }) {
-      for (const code of ['KeyW', 'Space']) dispatchEvent(new KeyboardEvent('keydown', { code }));
-      for (let i = 0; i < 290; i += 1) {
-        chase.cut(WEST - 0.2, 0.31);
+      game.pim.placeAt(-706, 400, DOWN_BRAID, game.posts.posts.find((p) => p.id === 'southWest').top - 10);
+      for (const code of ['KeyW', 'Space']) press(code);
+      for (let i = 0; i < 96; i += 1) {
+        chase.cut(DOWN_BRAID, 0.28);
         game.step(1 / 60);
       }
     },

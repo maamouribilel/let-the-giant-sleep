@@ -9,6 +9,7 @@ import { createTroubles } from '../troubles/fiveTroubles.js';
 import { createLostButtons } from '../finds/lostButtons.js';
 import { createBedpostLamps } from '../finds/bedpostLamps.js';
 import { writeDown } from './nightSoFar.js';
+import { leaveTracks } from './ownTracks.js';
 import breath, { stepBreath } from '../giant/herBreath.js';
 import { clamp, lerp, roundedBoxDistance, smoothstep } from '../util/math.js';
 import * as THREE from 'three';
@@ -19,6 +20,7 @@ import { roadOf } from '../giant/sevenHandRests.js';
 import * as planner from '../route/planner.js';
 import { createTrail } from '../route/trail.js';
 import { createSailbed } from '../actors/sailbed.js';
+import { createSpeedLines } from '../actors/speedLines.js';
 import { createWarden } from '../actors/warden.js';
 import { createVillagers } from '../actors/villagers.js';
 import { armUnderfoot, heightAt, surfaceAt } from '../world/land.js';
@@ -52,6 +54,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     pin: null,
     props: { button: buttonMaker(scene) },
   };
+  const speedLines = createSpeedLines(scene, game.motes);
   const { pim, bed, stir } = game;
   /** Everything there is left to find, for the ways to be told apart by. */
   const unfound = () => {
@@ -301,7 +304,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     for (const [dx, dz] of [[0, 0], [40, 24], [-30, 30], [46, -26], [90, 0]]) game.motes.burst(px + dx, heightAt(px + dx, pz + dz) + 2, pz + dz, '#fff1dc', 26, 13);
     const near = Math.hypot(px - game.at.x, pz - game.at.z) < 170;
     for (const t of game.troubles.five) t.shaken?.(game.mode === 'carried' ? 0.6 : near ? 1 : 0.3);
-    writeDown(night, `${roadOf(hand.rest)} shut`, -reachCost);
+    writeDown(night, `${roadOf(hand.rest)} shut`, -reachCost, hand.left === hand.rest ? '' : `${roadOf(hand.left)} open`);
     if (game.mode === 'carried') {
       game.mode = ridingAs;
       const mine = ridingAs === 'bed' ? bed : pim;
@@ -640,6 +643,8 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     const shotMode = pim.gliding && game.mode === 'foot' ? 'glide' : { thrown: 'air', leap: leap?.back, still: 'foot' }[game.mode] ?? game.mode;
     const toward = hand.going ? Math.atan2(hand.going.wrist[0] - game.at.x, hand.going.wrist[1] - game.at.z) : 0;
     chase.step(dt, { ...game.at, mode: shotMode, toward }, input.takeLook());
+    if (!night.done) leaveTracks(night, game.at);
+    speedLines.step(dt, bed, game.mode === 'bed' || game.mode === 'fly', game.mode === 'fly');
     game.motes.step(dt, game.at, viewHeight);
     world.step(dt, { focus: game.at, camera: chase.eye, night });
     game.fade = falling > 0 ? 1 - smoothstep(0.25, 0.65, falling) + smoothstep(0.85, 1.45, falling) : 1;
@@ -675,7 +680,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
   /** Put everything where a saved night left it, or at the start of a new one. */
   game.begin = (saved) => {
     struck = hourOf(night.seconds);
-    const moved = hand.lie(night.hand);
+    const moved = hand.lie(night.hand, night.handLeft);
     for (const box of moved) planner.preparePlanner(box);
     if (moved.length > 0) game.onMapMoved(moved);
     if (saved) {

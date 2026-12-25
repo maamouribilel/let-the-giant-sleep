@@ -3,9 +3,11 @@
 import { formatClock } from '../util/math.js';
 import { createHoopMap } from './hoopMap.js';
 import { icon } from './icons.js';
+import { createNightNews } from './nightNews.js';
 import { createPlaceNames } from './placeNames.js';
 import { createSleepEye } from './sleepEye.js';
 import { createSpeechBubble } from './speechBubble.js';
+import { tallyOf } from './tally.js';
 import { createWays } from './ways.js';
 import { createWindDial } from './windDial.js';
 import { createWords } from './words.js';
@@ -21,6 +23,8 @@ export function createHud(portrait, onPick) {
   const hoop = createHoopMap(portrait);
   const ways = createWays($('ways'), { onPick, tucks: true });
   const names = createPlaceNames();
+  const news = createNightNews($('news'));
+  let counted = '';
   const eye = createSleepEye();
   const wind = createWindDial();
   const bubble = createSpeechBubble();
@@ -99,6 +103,9 @@ export function createHud(portrait, onPick) {
       showTask(sinceMap, game);
       sinceMap = 0;
       hoop.step(game, time);
+      news.step(game);
+      const count = tallyOf(game);
+      if (count !== counted) $('tally').innerHTML = counted = count;
     }
     measure(dt);
     names.step(dt, game, blocked);

@@ -156,6 +156,7 @@ export function createHerHand(game) {
     hand.rest = hand.going;
     hand.going = null;
     night.hand = hand.rest.id;
+    night.handLeft = hand.left.id;
     hand.changed = [...hand.changed, ...world.layArm(hand.rest)];
     itch.lift();
     worn.lay(hand.rest);
@@ -165,8 +166,9 @@ export function createHerHand(game) {
   };
 
   /** Put it where a saved night left it, without any of the fuss. */
-  hand.lie = (id) => {
+  hand.lie = (id, left = id) => {
     const rest = restById(id);
+    hand.left = restById(left);
     const changed = rest === hand.rest ? [] : world.layArm(rest, true);
     hand.rest = rest;
     worn.lay(rest);

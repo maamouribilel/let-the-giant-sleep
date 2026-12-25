@@ -6,7 +6,7 @@ import { HAND_RESTS, roadOf } from '../giant/sevenHandRests.js';
 import { roundedBoxDistance } from '../util/math.js';
 import { iconPath } from './icons.js';
 import { writeLogbook } from './logbook.js';
-import { drawArrow, drawHand, drawLetter, drawMarker, drawRoutes, fromMap, letterMap, nameHand, nameSpot, PORTRAIT, toMap } from './paperMap.js';
+import { drawArrow, drawHand, drawLetter, drawMarker, drawMove, drawRoutes, drawTracks, fromMap, letterMap, nameHand, nameSpot, PORTRAIT, shadeQuarter, toMap } from './paperMap.js';
 import { lastLines } from '../play/nightSoFar.js';
 import { tallyOf } from './tally.js';
 import { createWays } from './ways.js';
@@ -46,6 +46,8 @@ export function createMapScreen(portrait, game) {
     pen.drawImage(portrait, 0, 0, PORTRAIT.width * fit, PORTRAIT.height * fit);
 
     const { night, nav, hand, troubles, posts, buttons, post, pin } = game;
+    for (const p of posts.posts) if (!night.lamps[p.id]) shadeQuarter(pen, p, fit);
+    drawTracks(pen, night.tracks, fit);
     const [u, v] = toMap(game.at.x, game.at.z).map((n) => n * fit);
     const taken = [...panels(), [u - 34 * fit, v - 34 * fit, u + 34 * fit, v + 34 * fit]];
     const unsettled = troubles.five.filter((t) => !night.settled.has(t.id));
@@ -57,8 +59,12 @@ export function createMapScreen(portrait, game) {
     for (const rest of HAND_RESTS) if (rest !== hand.rest && !landings.some(([, to]) => to === rest)) drawHand(pen, rest, fit, 3 * fit, '#fff6dd');
     for (const [way, rest] of landings) drawHand(pen, rest, fit, 4 * fit, '#fff6dd', HANDS[way]);
     if (!hand.going) tag(hand.rest, `${roadOf(hand.rest)} is shut`, RED);
-    // Where it lay at nightfall is open country now.
-    if (hand.rest !== HAND_RESTS[0]) tag(HAND_RESTS[0], `${roadOf(HAND_RESTS[0])} is open`, '#15766c', [-96, 0]);
+    // Where it lay before is open country now.
+    if (hand.left !== hand.rest) {
+      drawHand(pen, hand.left, fit, 4 * fit, '#8ff0dc');
+      drawMove(pen, hand.left, hand.going ?? hand.rest, fit);
+      tag(hand.left, `${roadOf(hand.left)} is open`, '#15766c', [-96, 0]);
+    }
     drawRoutes(pen, nav, fit, 11 * fit);
     for (const [way, rest] of landings) tag(rest, `shuts ${roadOf(rest)}`, HANDS[way]);
 
@@ -86,9 +92,8 @@ export function createMapScreen(portrait, game) {
 
   function refresh() {
     $('map-tally').innerHTML = tallyOf(game);
-    const lines = lastLines(game.night, 3);
-    $('map-log').hidden = lines.length === 0;
-    $('map-log').querySelector('ol').innerHTML = lines.map(({ time, words, moons }) => `<li><time>${time}</time>${words}${moons ? `<b class="${moons > 0 ? 'more' : 'less'}">${moons > 0 ? '+' : '−'}${Math.abs(moons)}</b>` : ''}</li>`).join('');
+    $('map-log').hidden = game.night.log.length === 0;
+    $('map-log').querySelector('ol').innerHTML = lastLines(game.night, 3);
     ways.step(0, game);
     draw();
     writeLogbook($('logbook'), game, { follow: (letter) => pick(() => game.post.follow(letter)), track: (t) => pick(() => game.track(t.id)) });

@@ -28,7 +28,9 @@ export function createBedpostLamps(game) {
         else if (!game.night.lamps[post.id]) {
           yield { x: post.x, z: post.z, r: 14, from: 'foot', label: 'Light the lamp', act: () => {
             game.night.lamps[post.id] = true;
-            writeDown(game.night, `${post.name} lit`);
+            const before = game.buttons.items.filter((item) => game.buttons.known(item)).length;
+            const shown = game.buttons.items.filter((item) => game.buttons.known(item)).length - before;
+            writeDown(game.night, `${post.name} lit`, 0, shown ? `${shown} buttons shown` : '');
             const lit = Object.values(game.night.lamps).filter(Boolean).length;
             game.sound.play('lamp');
             game.hud.banner(post.name, `Lit, ${lit} of 4. Everything lost in this quarter is on your map.`, 'lamp');
