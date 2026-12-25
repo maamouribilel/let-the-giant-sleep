@@ -11,7 +11,7 @@ const MOST = 120;
 /** How far apart the stitches are, by how far off they are: [metres away, metres apart]. */
 const SPACING = [[140, 7], [420, 14], [1e9, 28]];
 export const QUIET_COLOR = '#2fe6cf';
-export const QUICK_COLOR = '#ff8f1f';
+export const QUICK_COLOR = '#ffa012';
 export const RIDE_COLOR = '#c9a2ff';
 /** How high the ride goes, in metres, and how many stitches of it hang in the air. */
 const LEAP = 96;
@@ -26,13 +26,20 @@ const LAMP_GLSL = /* glsl */ `
 
 export function createTrail(scene) {
   const stitch = ball(1, 2).scale(0.46, 0.34, 1.55);
+  const rim = stitch.clone().scale(1.42, 1.5, 1.13);
+  const dark = new THREE.MeshBasicMaterial({ color: '#2a1628', side: THREE.BackSide });
   const line = (color) => {
     const uniforms = { uTint: { value: new THREE.Color(color) }, uGlow: { value: 1 } };
     const mesh = new THREE.InstancedMesh(stitch, cloth({ color: '#ffffff' }, { still: true, uniforms, header: 'uniform vec3 uTint; uniform float uGlow;', color: LAMP_GLSL }), MOST);
     mesh.frustumCulled = false;
     mesh.visible = false;
+    // A dark edge, so that they stand out on any patch: the same stitches a size up, seen from inside.
+    const edge = new THREE.InstancedMesh(rim, dark, MOST);
+    edge.instanceMatrix = mesh.instanceMatrix;
+    edge.frustumCulled = false;
+    mesh.add(edge);
     scene.add(mesh);
-    return { mesh, uniforms, route: null, nearest: 0 };
+    return { mesh, edge, uniforms, route: null, nearest: 0 };
   };
   const quiet = line(QUIET_COLOR);
   const quick = line(QUICK_COLOR);
@@ -41,6 +48,7 @@ export function createTrail(scene) {
   const beyond = line(RIDE_COLOR);
   const leap = line(RIDE_COLOR);
   leap.mesh.count = LEAPING;
+  leap.edge.count = LEAPING;
 
   const beamTint = { value: new THREE.Color(QUIET_COLOR) };
   const beam = new THREE.Mesh(
@@ -65,7 +73,6 @@ export function createTrail(scene) {
   /** Sew on the ways { quiet, quick, ride }, `chosen` being the one to follow. Any of them may be missing. */
   trail.show = (ways, chosen) => {
     const over = ways.ride ? { points: ways.ride.after } : null;
-    if (over && leap.route !== ways.ride) hang(ways.ride);
     leap.route = ways.ride ?? null;
     leap.mesh.visible = Boolean(over);
     leap.uniforms.uGlow.value = ways.ride && ways.ride === chosen ? 1.15 : 0.8;
@@ -91,8 +98,10 @@ export function createTrail(scene) {
   const size = new THREE.Vector3();
   const lift = new THREE.Vector3();
 
-  /** The stitches that hang in the air, from where you climb on to where she sets you down. */
-  function hang({ up: [ax, az], down: [bx, bz] }) {
+  /** The stitches that hang in the air, from where you climb on to where she sets you down: finer close by, and until you choose them. */
+  function hang(x0, z0) {
+    const { up: [ax, az], down: [bx, bz] } = leap.route;
+    const bold = followed === ride ? 1 : 0.68;
     const spot = (t) => [ax + (bx - ax) * t, heightAt(ax, az) * (1 - t) + heightAt(bx, bz) * t + 4 * LEAP * t * (1 - t), az + (bz - az) * t];
     for (let i = 0; i < LEAPING; i += 1) {
       const t = (i + 0.7) / (LEAPING + 0.4);
@@ -100,7 +109,7 @@ export function createTrail(scene) {
       const [nx, ny, nz] = spot(t + 0.01);
       ahead.set(nx - x, ny - y, nz - z).normalize();
       across.crossVectors(up, ahead).normalize();
-      const big = 3.1;
+      const big = bold * Math.min(4.2, 1 + Math.hypot(x - x0, y - heightAt(x0, z0), z - z0) * 0.0066);
       size.set(big, big, big * 1.1);
       matrix.makeBasis(across, lift.crossVectors(ahead, across), ahead).scale(size).setPosition(x, y, z);
       leap.mesh.setMatrixAt(i, matrix);
@@ -131,14 +140,15 @@ export function createTrail(scene) {
         ahead.set(q.x - p.x, heightAt(q.x, q.z) - y, q.z - p.z).normalize();
         across.crossVectors(up, ahead).normalize();
         const far = Math.hypot(p.x - x, p.z - z);
-        const big = lead * (0.85 + 0.25 * Math.max(0, Math.sin(time * 4 - (at / 7) * 0.55))) * (1 + clamp(far - 20, 0, 1200) * 0.0135) * smoothstep(1.5, 9, at - here);
-        size.set(big, big, big * Math.min(1, 7 / apart + 0.35));
+        const big = lead * (1.12 + 0.25 * Math.max(0, Math.sin(time * 4 - (at / 7) * 0.55))) * (0.5 + 0.5 * smoothstep(8, 46, far)) * (1 + clamp(far - 20, 0, 1200) * 0.0148) * smoothstep(1.5, 9, at - here);
+        size.set(big, big, big * Math.min(way === followed ? 1.25 : 1, 7 / apart + (way === followed ? 0.7 : 0.35)));
         matrix.makeBasis(across, lift.crossVectors(ahead, across), ahead).scale(size).setPosition(p.x, y + 0.42 + big * 0.18, p.z);
         way.mesh.setMatrixAt(n, matrix);
         n += 1;
       }
     }
     way.mesh.count = n;
+    way.edge.count = n;
     way.mesh.instanceMatrix.needsUpdate = true;
     return { off: best, left: total - here };
   }
@@ -151,6 +161,7 @@ export function createTrail(scene) {
       const seen = sew(way, time, x, z);
       if (way === followed) progress = seen;
     }
+    if (leap.route) hang(x, z);
     if (!followed) return null;
     const { points } = followed.route;
     const end = points[points.length - 1];

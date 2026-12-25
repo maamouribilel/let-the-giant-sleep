@@ -12,7 +12,7 @@ import { ITCHES } from './noiseStirsHer.js';
 import { handToPlan, restById } from './sevenHandRests.js';
 
 /** Up in the air, wherever it is going: high over her belly, where the whole of her can see it. With somebody aboard it is held level, and turned for the view. */
-const ALOFT = { x: -100, y: 210, z: -160, heading: Math.PI / 3 };
+const ALOFT = { x: -100, y: 210, z: -176, heading: Math.PI / 3 };
 const ALOFT_CARRYING = { ...ALOFT, heading: 0.6 };
 /** Where riders end up on the back of it, in its own frame: in the middle, the bed beside its warden. */
 const SEATS = [[36, 8], [24, 4]];
@@ -31,6 +31,8 @@ export function createHerHand(game) {
     /** Where it lies, and where it is going while it is in the air. */
     rest: restById('belly'),
     going: null,
+    /** Where it lay before that. */
+    left: restById('belly'),
     time: 0,
     riders: [],
     /** While it is in the air: how high her arm will be over a point once it is down. */
@@ -150,6 +152,7 @@ export function createHerHand(game) {
     carry();
     itch.step(dt, time, hand.going, 1);
     if (hand.time < LANDS) return null;
+    hand.left = hand.rest;
     hand.rest = hand.going;
     hand.going = null;
     night.hand = hand.rest.id;

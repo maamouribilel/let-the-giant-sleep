@@ -16,13 +16,12 @@
   <div id="place-names" aria-hidden="true"></div>
 
   <header id="top-left">
-    <div id="headline" hidden><h1>Let the Giant Sleep</h1><p>She is the whole world. <b>When she stirs, the map moves.</b></p></div>
+    <div id="headline" hidden><h1>Let the Giant Sleep</h1><p>She is the whole world. <b>Wake her, and it moves.</b></p></div>
     <section id="task" aria-live="polite">
       <div id="task-icon"></div>
       <div>
-        <h2 id="task-title"></h2>
+        <div id="task-head"><h2 id="task-title"></h2><div id="task-gauge" hidden><i><b id="gauge-fill"></b></i><span id="gauge-value"></span></div></div>
         <p id="task-step"></p>
-        <div id="task-gauge" hidden><span id="gauge-label"></span><i><b id="gauge-fill"></b></i><span id="gauge-value"></span></div>
       </div>
     </section>
   </header>
@@ -46,9 +45,10 @@
       <g clip-path="url(#eye-opening)"><rect width="160" height="96" fill="#fffaf0"/><circle cx="80" cy="46" r="25" fill="#4f8f7a"/><circle cx="80" cy="46" r="12" fill="#1f1a26"/><circle cx="88" cy="38" r="5" fill="#fff"/></g>
       <path id="eye-lid" class="lash-line"/><path id="eye-lashes" class="lash-line"/>
     </svg>
-    <p><strong id="stir-name"></strong><i><b id="stir-fill"></b></i><span id="moons"></span></p>
+    <p><strong id="stir-name"></strong><i><b id="stir-fill"></b></i><span id="moons"></span><span id="moons-deep"></span></p>
   </section>
 
+  <div id="bubble" class="cloth" hidden><strong></strong><span></span></div>
   <div id="voices">
     <div id="prompt" hidden><kbd>E</kbd><span></span></div>
     <div id="spoken" hidden><strong></strong><span></span></div>
@@ -60,7 +60,8 @@
 
 <section id="world-map" hidden aria-label="Map of the giant">
   <canvas id="map-paper"></canvas>
-  <header><h1>The Night Warden's Map</h1><p>Click a trouble, a letter, or any spot on her to go there.</p></header>
+  <header><h1>The Night Warden's Map</h1><p id="map-tally"></p></header>
+  <p id="map-help">Click a trouble, a letter, or any spot on her to go there</p>
   <section id="map-ways" class="ways" aria-label="Three ways to go"></section>
   <aside id="logbook" class="cloth" hidden></aside>
   <nav><button id="open-logbook" type="button"><kbd>L</kbd>Logbook</button><button id="fold-map" type="button"><kbd>M</kbd>Fold the map</button></nav>

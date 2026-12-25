@@ -5,6 +5,7 @@ import { EAR, KNEECAP, NAVEL, RIBBON } from '../giant/anatomy.js';
 import { cloth, shadowCloth } from '../render/dress.js';
 import { ball, bar, bend, box, cone, lathe, piece, ring, stitch, tube } from '../render/shapes.js';
 import land, { heightAt, heightAtRest } from './land.js';
+import { createBedsideThings, THINGS, UNDER_THINGS } from './bedsideThings.js';
 import { addTrunk } from './flora.js';
 
 export const POST_HEIGHT = 118;
@@ -34,6 +35,7 @@ export const PLACES = [
   { id: 'pinwood', name: 'Pinwood', x: 350, z: 265, r: 52, line: 'Somebody was going to finish this hem.' },
   { id: 'toes', name: 'The Cold Toes', x: 572, z: 100, r: 50, line: 'The quilt has slipped.' },
   { id: 'bear', name: 'Old Buttoneye', x: 170, z: -418, r: 70, line: 'He has not blinked in thirty years.' },
+  ...THINGS,
   ...BEDPOSTS.map((p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, r: 40, line: 'There is a lamp at the top.' })),
 ];
 export const placeById = (id) => PLACES.find((p) => p.id === id);
@@ -41,8 +43,8 @@ export const placeById = (id) => PLACES.find((p) => p.id === id);
 /** Where nothing should grow: the places themselves. */
 export const CLEARINGS = [
   { x: 26, z: 410, r: 42 }, { x: -258, z: 404, r: 20 }, { x: -478, z: 20, r: 16 }, { x: EAR.x, z: EAR.z, r: 40 },
-  { x: -596, z: -236, r: 26 }, { x: -226, z: 52, r: 16 }, { x: KNEECAP.x, z: KNEECAP.z, r: 14 }, { x: RIBBON.x, z: RIBBON.z, r: 30 },
-  { x: -278, z: 0, r: 12 }, { x: -236, z: 0, r: 12 }, { x: -194, z: 0, r: 12 }, ...BEDPOSTS.map((p) => ({ x: p.x, z: p.z, r: 20 })),
+  { x: -596, z: -236, r: 26 }, { x: -226, z: 52, r: 16 }, { x: KNEECAP.x, z: KNEECAP.z, r: 14 }, { x: RIBBON.x, z: RIBBON.z, r: 30 }, { x: 176, z: -88, r: 8 },
+  { x: -278, z: 0, r: 12 }, { x: -236, z: 0, r: 12 }, { x: -194, z: 0, r: 12 }, ...BEDPOSTS.map((p) => ({ x: p.x, z: p.z, r: 20 })), ...UNDER_THINGS,
 ];
 
 /** Flat places above the ground an actor can stand on: { x, z, r, y } with y above the ground there. */
@@ -292,6 +294,8 @@ export function createLandmarks(scene) {
   place(bedEnd(-784, 14, 205, 104), 0, 0, { y: 0, metal: true, casts: false });
   place(bedEnd(784, 14, 112, 74), 0, 0, { y: 0, metal: true, casts: false });
 
+  const clock = createBedsideThings(scene, place);
+
   // Old Buttoneye's eyes and nose, sewn on.
   const face = { solid: [], glow: [] };
   for (const side of [-1, 1]) face.solid.push(piece(tube(3.6, 3.6, 1.4, 20), '#17120f', { at: [214, heightAtRest(214, -420 + side * 11) + 0.7, -420 + side * 11], turn: [side * 0.25, 0, -0.35] }));
@@ -317,8 +321,10 @@ export function createLandmarks(scene) {
   place(boat, NAVEL.x + 9, NAVEL.z - 8, { y: land.tarnLevel + 0.1, turn: 0.8 });
 
   return {
-    /** Bring each bedpost's globe up or down to match which lamps have been lit. */
-    step(dt, lamps) {
+    /** Bring each bedpost's globe up or down to match which lamps have been lit, and keep the hall clock going. */
+    step(dt, night) {
+      const { lamps } = night;
+      clock(dt, night);
       for (const [id, lit] of Object.entries(globes)) lit.value += ((lamps[id] ? 1 : 0) - lit.value) * Math.min(1, dt * 2);
     },
   };

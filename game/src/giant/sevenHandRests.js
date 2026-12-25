@@ -7,12 +7,14 @@ export const SHOULDER = { x: -325, z: -160 };
 export const HAND_RESTS = [
   { id: 'belly', near: 'her belly', on: 'on her belly', itches: 'on her belly', shuts: 'the Top Quilt', elbow: [-232, -292], wrist: [-112, -132], point: 28 },
   { id: 'hip', near: 'her hip', on: 'over her hip', itches: 'by her hip', shuts: 'the Hip Climb', elbow: [-189, -245], wrist: [-40, -115], point: 40 },
-  { id: 'middle', near: 'her middle', on: 'across her middle', itches: 'round her middle', shuts: 'the Belly', elbow: [-169, -126], wrist: [-120, 66], point: 62 },
+  { id: 'middle', near: 'her middle', on: 'across her middle', itches: 'round her middle', shuts: 'the Belly', elbow: [-169, -126], wrist: [-112, 70], point: 42 },
   { id: 'heart', near: 'her heart', on: 'over her heart', itches: 'on her chest', shuts: 'the Chest', elbow: [-290, -4], wrist: [-330, 190], point: 96 },
   { id: 'cheek', near: 'her cheek', on: 'under her cheek', itches: 'on her cheek', shuts: 'the Lip Road', elbow: [-329, 0], wrist: [-466, 142], point: 100 },
   { id: 'meadow', near: 'the meadow', on: 'out in the meadow', itches: 'out at her elbow', shuts: 'the North Road', elbow: [-215, -276], wrist: [-85, -424], point: 8 },
   { id: 'pillow', near: 'the pillow', on: 'up on the pillow', itches: 'behind her ear', shuts: 'the Fence Road', elbow: [-400, -301], wrist: [-556, -422], point: 196 },
 ];
+/** A road's name as it stands on a tag: Lip Road, not the Lip Road. */
+export const roadOf = (rest) => rest.shuts.replace(/^the /, '');
 export const restById = (id) => HAND_RESTS.find((rest) => rest.id === id) ?? HAND_RESTS[0];
 
 /** Fingers and thumb as they lie, in the hand's own frame (x along it, z to the thumb's side): root, tip, thickness at each, height at each. */

@@ -8,11 +8,15 @@ import land, { GRID } from './land.js';
 const TABLE = 64;
 const HALF = TABLE / 2;
 
-/** The quilt's cloths: a ground colour and the thread or print on it. */
-const CLOTHS = [
-  ['#e0a63a', '#c98420'], ['#c4553c', '#e58a5e'], ['#2f8088', '#63b3ad'], ['#8db072', '#c6d49a'],
-  ['#efe0bf', '#d59a86'], ['#7d4b7c', '#b983ae'], ['#e39090', '#f7ccc0'], ['#2f4d74', '#7fa0c4'],
-  ['#7f8f3f', '#b5bd63'], ['#8fc2c6', '#e9efe0'], ['#a8394a', '#e0787c'], ['#d9c27a', '#9aa35a'],
+/** The quilt was sewn a county at a time, by different hands with different scraps: from any hill you can tell by its colours where you are. Each has a middle, and its cloths: a ground colour and the thread or print on it. */
+export const COUNTIES = [
+  { name: 'BUTTERMILK', x: -96, z: 0, cloths: [['#f0e2c4', '#e3cfa6'], ['#f0d0a2', '#e5bb84'], ['#eacdb6', '#dcb59b'], ['#f6ead6', '#e6d5b6']] },
+  { name: 'SKYLARK', x: -6, z: -216, cloths: [['#8fc2c6', '#abd4d5'], ['#a9cfd6', '#c4e0e3'], ['#7db0be', '#98c4ce'], ['#c8ded8', '#b1cfc9']] },
+  { name: 'THE BLUES', x: 236, z: -128, cloths: [['#2f4d74', '#40628d'], ['#3d6a94', '#5280a9'], ['#28406a', '#39557f'], ['#5474a0', '#6b89b2']] },
+  { name: 'PLUMSIDE', x: -40, z: 206, cloths: [['#7d4b7c', '#90608e'], ['#5f3a66', '#724d79'], ['#93608a', '#a6769c'], ['#6b4a7d', '#7e5e90']] },
+  { name: 'FERNY DIP', x: 226, z: 142, cloths: [['#7f8f3f', '#93a256'], ['#5f8a5a', '#75a16d'], ['#8db072', '#a3c189'], ['#3f7a66', '#56907b']] },
+  { name: 'ROSY END', x: 474, z: 60, cloths: [['#c4553c', '#d36f54'], ['#e39090', '#eeaaa8'], ['#d9705c', '#e58a75'], ['#b5475a', '#c6616f']] },
+  { name: 'GOLDEN HEM', x: 420, z: -226, cloths: [['#e0a63a', '#ebb95c'], ['#d9c27a', '#e5d196'], ['#c98420', '#da9c40'], ['#e8bd62', '#f1cd82']] },
 ];
 /** Plain, furrows one way, furrows the other, diagonals, spots, gingham, zigzag, flowers. */
 const PRINTS = 8;
@@ -25,17 +29,21 @@ function deal() {
   for (let r = 0; r < TABLE; r += 1) {
     for (let c = 0; c < TABLE; c += 1) {
       const k = r * TABLE + c;
+      const [x, z] = [(c - HALF + 0.5) * PATCH, (r - HALF + 0.5) * PATCH];
+      // Borders are ragged by a patch or so, and here and there a scrap from next door has crept in.
+      const near = COUNTIES.map((county, i) => ({ county, i, far: Math.hypot(county.x - x, county.z - z) + random() * 40 })).sort((p, q) => p.far - q.far);
+      const { county, i } = near[random() < 0.08 ? 1 : 0];
       let cloth;
       let tries = 0;
       do {
-        cloth = Math.floor(random() * CLOTHS.length);
+        cloth = i * 10 + Math.floor(random() * county.cloths.length);
         tries += 1;
-      } while (tries < 12 && ((c > 0 && cells[k - 1].cloth === cloth) || (r > 0 && cells[k - TABLE].cloth === cloth) || (r > 0 && c > 0 && cells[k - TABLE - 1].cloth === cloth)));
+      } while (tries < 12 && ((c > 0 && cells[k - 1].cloth === cloth) || (r > 0 && cells[k - TABLE].cloth === cloth)));
       let print;
-      do print = Math.floor(random() * PRINTS);
-      while (c > 0 && cells[k - 1].print === print);
-      const base = new THREE.Color(CLOTHS[cloth][0]).getRGB({}, THREE.SRGBColorSpace);
-      const thread = new THREE.Color(CLOTHS[cloth][1]).getRGB({}, THREE.SRGBColorSpace);
+      do print = random() < 0.3 ? 0 : Math.floor(random() * PRINTS);
+      while (c > 0 && print > 0 && cells[k - 1].print === print);
+      const base = new THREE.Color(county.cloths[cloth % 10][0]).getRGB({}, THREE.SRGBColorSpace);
+      const thread = new THREE.Color(county.cloths[cloth % 10][1]).getRGB({}, THREE.SRGBColorSpace);
       cells.push({ cloth, print, base: [base.r * 255, base.g * 255, base.b * 255], thread: [thread.r * 255, thread.g * 255, thread.b * 255] });
       a.set([...cells[k].base, print * 30], k * 4);
       b.set([...cells[k].thread, Math.floor(random() * 255)], k * 4);

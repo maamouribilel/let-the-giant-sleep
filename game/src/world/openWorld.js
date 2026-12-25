@@ -72,7 +72,7 @@ export async function buildOpenWorld(hour, onProgress) {
       terrain.step(camera);
       flora.step(camera);
       grass.step(focus);
-      landmarks.step(dt, night.lamps);
+      landmarks.step(dt, night);
       mobile.step(dt, night.settled, night.done);
       pinwheels.step(dt);
       sky.step(world.aurora);

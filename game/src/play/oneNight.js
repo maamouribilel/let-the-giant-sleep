@@ -25,6 +25,7 @@ import { createMotes } from '../world/motes.js';
 import { buttonMaker } from '../props/buttons.js';
 import { saveNight } from './savedNight.js';
 
+const sentence = (words) => words[0].toUpperCase() + words.slice(1);
 export const START = { x: 12, z: 436, heading: -Math.PI / 2 };
 const STEP = 1 / 60;
 
@@ -84,7 +85,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
   // ---- things the troubles and finds ask of the game ----
 
-  game.say = (who, line) => hud.say(who, line);
+  game.say = (who, line) => hud.speak(who, line, game);
   game.tracked = () => (night.settled.size === 5 ? game.troubles.sigh : game.troubles.byId[night.tracked]);
 
   game.track = (id) => {
@@ -217,6 +218,8 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     chase.shake = 1;
     game.nav.reprice();
     sound.play('reach');
+    // What the wardens say at such a moment.
+    hud.headline(6);
     if (hand.carries(pim) || (game.mode === 'bed' && hand.carries(bed))) {
       ridingAs = game.mode;
       game.mode = 'carried';
@@ -285,7 +288,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     if (remap === 2) for (const box of hand.changed) planner.preparePlanner(box);
     else if (remap === 1) {
       if (game.nav.goal) game.nav.plan(game.at.x, game.at.z);
-      hud.banner('The map has moved', `Her hand lies ${hand.rest.on} now. ${hand.rest.shuts[0].toUpperCase()}${hand.rest.shuts.slice(1)} is shut.`, 'hand');
+      hud.banner('The map has moved', `Her hand lies ${hand.rest.on} now. ${sentence(hand.rest.shuts)} is shut, ${hand.left.shuts} is open.`, 'hand');
     } else {
       game.onMapMoved(hand.changed);
       hand.changed = [];

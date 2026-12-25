@@ -3,7 +3,7 @@
 import { BED } from '../giant/anatomy.js';
 import { clamp, lerp, roundedBoxDistance, smoothstep, valueNoise } from '../util/math.js';
 import { COLD, FELT, HAIR, heightAtRest, kindAt, MEADOW, PILLOW, PLUSH, QUILT, SHIRT, SKIN } from '../world/land.js';
-import { patchColorAt } from '../world/groundPaint.js';
+import { COUNTIES, patchColorAt } from '../world/groundPaint.js';
 import { PLACES } from '../world/landmarks.js';
 import { WAYS } from '../route/threeWays.js';
 import { QUICK_COLOR, QUIET_COLOR, RIDE_COLOR } from '../route/trail.js';
@@ -257,15 +257,15 @@ export function nameSpot(pen, x, z, scale, { size, fill, name, path, taken, belo
   return [Math.min(a, u - r), Math.min(b, v - r), Math.max(c, u + r), Math.max(d, v + r)];
 }
 
-/** What her hand would do there, sewn on a tag over the back of it. Returns the box it takes up on paper. */
-export function nameHand(pen, rest, scale, words, fill) {
-  const [u, v] = toMap(...handToPlan(rest, 34, 0)).map((n) => n * scale);
+/** What her hand would do there, sewn on a tag over the back of it, or `at` another point in its own frame. Returns the box it takes up on paper. */
+export function nameHand(pen, rest, scale, words, fill, at = [34, 0]) {
+  const [u, v] = toMap(...handToPlan(rest, ...at)).map((n) => n * scale);
   const size = 23 * scale;
   pen.font = `700 ${Math.round(size)}px ${LETTERING}`;
   const half = pen.measureText(words).width / 2 + size * 0.5;
   pen.beginPath();
   pen.roundRect(u - half, v - size * 0.75, half * 2, size * 1.5, size * 0.5);
-  pen.fillStyle = fill.replace(/[\d.]+\)$/, '1)');
+  pen.fillStyle = fill.replace(/[\d.]+\)$/, '1)'); // solid, whatever the hand is filled with
   pen.fill();
   pen.lineWidth = 2.4 * scale;
   pen.strokeStyle = '#fff8e6';
@@ -283,7 +283,7 @@ export function letterMap(pen, scale, found, taken = []) {
   const free = (a) => boxes.every((b) => a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  const regions = [['THE HAIR', -716, 26, -Math.PI / 2, 23], ['THE GREAT QUILT', 260, 44, 0, 34], ['NIGHTSHIRT', -262, -70, 0, 21], ['LEFT KNEE', 330, -40, 0, 0], ['SOUTH MEADOW', 330, 412, 0, 21], ['NORTH MEADOW', -80, -424, 0, 21], ['THE FOOT', 664, 116, Math.PI / 2, 20]];
+  const regions = [['THE HAIR', -716, 26, -Math.PI / 2, 23], ...COUNTIES.map(({ name, x, z }) => [name, x, z, 0, 21]), ['NIGHTSHIRT', -262, -70, 0, 21], ['SOUTH MEADOW', 330, 412, 0, 21], ['NORTH MEADOW', -80, -424, 0, 21], ['THE FOOT', 664, 116, Math.PI / 2, 20]];
   for (const [text, x, z, turn, size] of regions) {
     if (size === 0) continue;
     const [u, v] = toMap(x, z);

@@ -2,11 +2,12 @@
 // it with their names, all three ways run across it, and where her hand would come down is there to see.
 // Click a trouble or a letter to follow it, or any other spot to go there. The logbook slides in with L.
 import { BED } from '../giant/anatomy.js';
-import { HAND_RESTS } from '../giant/sevenHandRests.js';
+import { HAND_RESTS, roadOf } from '../giant/sevenHandRests.js';
 import { roundedBoxDistance } from '../util/math.js';
 import { iconPath } from './icons.js';
 import { writeLogbook } from './logbook.js';
 import { drawArrow, drawHand, drawLetter, drawMarker, drawRoutes, fromMap, letterMap, nameHand, nameSpot, PORTRAIT, toMap } from './paperMap.js';
+import { tallyOf } from './tally.js';
 import { createWays } from './ways.js';
 
 const $ = (id) => document.getElementById(id);
@@ -41,13 +42,17 @@ export function createMapScreen(portrait, game) {
     pen.drawImage(portrait, 0, 0, PORTRAIT.width * fit, PORTRAIT.height * fit);
 
     const { night, nav, hand, troubles, posts, buttons, post, pin } = game;
-    const taken = [];
+    const [u, v] = toMap(game.at.x, game.at.z).map((n) => n * fit);
+    const taken = [[u - 26 * fit, v - 26 * fit, u + 26 * fit, v + 26 * fit]];
     // Where her hand can lie: everywhere it could, in thread; where these ways would bring it down, in color.
     const landings = [['ride', nav.ride?.price.shuts], ['quick', hand.going ?? nav.quick?.price.shuts]].filter(([, rest]) => rest);
     for (const rest of HAND_RESTS) if (rest !== hand.rest && !landings.some(([, to]) => to === rest)) drawHand(pen, rest, fit, 3 * fit, '#fff6dd');
     for (const [way, rest] of landings) drawHand(pen, rest, fit, 4 * fit, '#fff6dd', HANDS[way]);
+    if (!hand.going) taken.push(nameHand(pen, hand.rest, fit, `${roadOf(hand.rest)} is shut`, RED));
+    // Where it lay at nightfall is open country now.
+    if (hand.rest !== HAND_RESTS[0]) taken.push(nameHand(pen, HAND_RESTS[0], fit, `${roadOf(HAND_RESTS[0])} is open`, '#15766c', [-96, 0]));
     drawRoutes(pen, nav, fit, 7 * fit);
-    for (const [way, rest] of landings) taken.push(nameHand(pen, rest, fit, `shuts ${rest.shuts}`, HANDS[way]));
+    for (const [way, rest] of landings) taken.push(nameHand(pen, rest, fit, `shuts ${roadOf(rest)}`, HANDS[way]));
 
     targets = [];
     const unsettled = troubles.five.filter((t) => !night.settled.has(t.id));
@@ -70,14 +75,13 @@ export function createMapScreen(portrait, game) {
     if (pin && !pin.letter) drawMarker(pen, pin.x, pin.z, fit, 14 * fit, '#1f8f84', '×');
     if (game.mode === 'foot') drawMarker(pen, game.bed.x, game.bed.z, fit, 12 * fit, '#1f8f84', 'b');
     drawArrow(pen, game.at.x, game.at.z, game.at.heading, fit, 27 * fit);
-    const [u, v] = toMap(game.at.x, game.at.z).map((n) => n * fit);
-    taken.push([u - 26 * fit, v - 26 * fit, u + 26 * fit, v + 26 * fit]);
     letterMap(pen, fit, night.found, taken);
     pen.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   function refresh() {
     draw();
+    $('map-tally').innerHTML = tallyOf(game);
     ways.step(0, game);
     writeLogbook($('logbook'), game, { follow: (letter) => pick(() => game.post.follow(letter)), track: (t) => pick(() => game.track(t.id)) });
   }

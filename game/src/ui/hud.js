@@ -1,11 +1,12 @@
 // Everything on the glass while you play, put together: the task, the three ways, the hoop map, her eye,
 // the wind, names in the world and the words that come and go. Each of them has its own file.
 import { formatClock } from '../util/math.js';
-import { PLACES } from '../world/landmarks.js';
 import { createHoopMap } from './hoopMap.js';
 import { icon } from './icons.js';
 import { createPlaceNames } from './placeNames.js';
 import { createSleepEye } from './sleepEye.js';
+import { createSpeechBubble } from './speechBubble.js';
+import { tallyOf } from './tally.js';
 import { createWays } from './ways.js';
 import { createWindDial } from './windDial.js';
 import { createWords } from './words.js';
@@ -23,6 +24,7 @@ export function createHud(portrait, onPick) {
   const names = createPlaceNames();
   const eye = createSleepEye();
   const wind = createWindDial();
+  const bubble = createSpeechBubble();
   let sinceMap = 1;
   let shownTask = '';
   let shownTally = '';
@@ -34,6 +36,10 @@ export function createHud(portrait, onPick) {
     hoop,
     show(on) { $('hud').hidden = !on; },
     away(on) { $('hud').classList.toggle('away', on); },
+    /** Said over their head by whoever is there to say it, or else just written on the glass. */
+    speak(who, line, game) {
+      if (!bubble.say(who, line, game.villagers.people, game.at)) words.say(who, line);
+    },
     place(place, count, total) {
       words.banner(place.name, `${place.line}  Places ${count} of ${total}`, 'place');
     },
@@ -61,7 +67,6 @@ export function createHud(portrait, onPick) {
     set('task-step', (pin ? pin.step ?? `${Math.round(nav.left)} metres to go` : task.step) + tally);
     $('task-gauge').hidden = !task.gauge;
     if (task.gauge) {
-      set('gauge-label', task.gauge.label);
       set('gauge-value', `${Math.round(task.gauge.value * 100)}%`);
       $('gauge-fill').style.width = `${task.gauge.value * 100}%`;
       $('task-gauge').classList.toggle('warn', Boolean(task.gauge.warn) && task.gauge.value < task.gauge.warn);
@@ -69,28 +74,19 @@ export function createHud(portrait, onPick) {
     ways.step(dt, game);
   }
 
-  /** What there is to do tonight, and how much of it is done. */
-  function showTally(game) {
-    const { night } = game;
-    const tally = [['moon', night.settled.size, 5, 'troubles'], ['letter', game.post.delivered().length, game.post.letters.length, 'letters'], ['button', night.buttons.size, game.buttons.items.length, 'buttons'], ['flag', night.found.size, PLACES.length, 'places']];
-    const html = tally.map(([sign, have, of, name]) => `<span>${icon(sign)}${have}/${of} <small>${name}</small></span>`).join('');
-    if (html === shownTally) return;
-    shownTally = html;
-    $('tally').innerHTML = html;
-  }
-
   /** Where words already stand on the glass, measured now and then, so names in the world do not run into them. */
   function measure(dt) {
     sinceBoxes += dt;
     if (sinceBoxes < 0.5) return;
     sinceBoxes = 0;
-    boxes = [...document.querySelectorAll('#headline h1, #headline p, #task, #hoop, #ways, #wind, #sleep, #banner, #toasts div, #spoken, #prompt, #hint')].filter((el) => el.offsetWidth > 0)
+    boxes = [...document.querySelectorAll('#headline h1, #headline p, #task, #hoop, #ways, #wind, #sleep, #banner, #toasts div, #spoken, #prompt, #hint, #bubble')].filter((el) => el.offsetWidth > 0)
       .map((el) => el.getBoundingClientRect());
   }
   const blocked = (x, y) => boxes.some((b) => x > b.left - 95 && x < b.right + 95 && y > b.top - 4 && y < b.bottom + 52);
 
   hud.step = (dt, game, time) => {
     words.step(dt);
+    bubble.step(dt, game);
     const { offer } = game;
     $('prompt').hidden = !offer || (offer.quiet && game.night.told.climbed);
     if (offer) {
@@ -104,7 +100,8 @@ export function createHud(portrait, onPick) {
     if (sinceMap > 0.06) {
       showTask(sinceMap, game);
       sinceMap = 0;
-      showTally(game);
+      const tally = tallyOf(game);
+      if (tally !== shownTally) $('tally').innerHTML = shownTally = tally;
       hoop.step(game, time);
     }
     measure(dt);

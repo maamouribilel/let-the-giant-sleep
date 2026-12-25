@@ -52,7 +52,7 @@ export function createWarmMilk(game) {
     get carrying() { return level > 0; },
 
     task() {
-      if (level >= ENOUGH) return { step: 'Carry the churn up to her lips. Gently!', goal: { ...LIPS, name: 'Lip Landing' }, gauge: { label: 'Milk', value: level / 100, warn: 0.5 } };
+      if (level >= ENOUGH) return { step: 'Carry it to her lips, gently', goal: { ...LIPS, name: 'Lip Landing' }, gauge: { label: 'Milk', value: level / 100, warn: 0.5 } };
       return { step: 'Drive the sail-bed to Elbow Dairy for a churn', goal: { ...LOADING, name: 'Elbow Dairy' } };
     },
 
