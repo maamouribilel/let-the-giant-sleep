@@ -28,8 +28,8 @@ const parts = (solid, glow = []) => ({ solid, glow });
 function wool() {
   const R = 27;
   const up = R - 6;
-  const solid = [piece(ball(R, 4), '#2b9089', { at: [0, up, 0], shade: 0.4 })];
-  const strands = ['#3fb3a9', '#2b9089', '#237a78', '#55c4b6'];
+  const solid = [piece(ball(R, 4), '#c9355f', { at: [0, up, 0], shade: 0.4 })];
+  const strands = ['#e2567d', '#cf3f69', '#b32c57', '#f0799a'];
   for (let i = 0; i < 34; i += 1) {
     const a = i * 2.4;
     const small = i % 3 === 0 ? 0.86 : 1;
@@ -37,14 +37,14 @@ function wool() {
     const off = new THREE.Vector3(0, 0, R * Math.sqrt(1 - small * small)).applyEuler(new THREE.Euler(...lean));
     solid.push(piece(ring(R * small + 0.1, 1.15, 5, 40), strands[i % strands.length], { at: [off.x, up + off.y, off.z], turn: lean, shade: 0.35 }));
   }
-  for (const [from, to] of [[[-34, 82, 6], [24, 0, -8]], [[36, 76, -8], [-22, 2, 10]]]) solid.push(bar(from, to, 1.7, PALE_WOOD, 12), piece(ball(5, 2), '#d4504a', { at: from }));
+  for (const [from, to] of [[[-34, 82, 6], [24, 0, -8]], [[36, 76, -8], [-22, 2, 10]]]) solid.push(bar(from, to, 1.7, PALE_WOOD, 12), piece(ball(5, 2), '#ffc23c', { at: from }));
   // The loose end, in long lazy curls.
   let last = null;
   for (let i = 0; i <= 40; i += 1) {
     const t = i / 40;
     const [x, z] = [22 + t * 74, 14 + Math.sin(t * 15) * 9 * (0.4 + t)];
     const here = [x, heightAtRest(THINGS[0].x + x, THINGS[0].z + z) - heightAtRest(THINGS[0].x, THINGS[0].z) + 0.9, z];
-    if (last) solid.push(bar(last, here, 1.15, '#3fb3a9', 6));
+    if (last) solid.push(bar(last, here, 1.15, '#e2567d', 6));
     last = here;
   }
   return parts(solid);

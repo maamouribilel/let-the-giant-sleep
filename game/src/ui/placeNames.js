@@ -1,4 +1,5 @@
-// Names hung in the air over the places you know, with how far off they are: the world as its own map.
+// Little flags stuck in the places you know, with how far off they are: the world as its own map. Only a few stand
+// at once, the ones that matter most from here, and none of them where other words are.
 import * as THREE from 'three';
 import { hourName, hourOf, sleepsThrough, untilStrike } from '../giant/clockStrikes.js';
 import { handToPlan, palmOf, roadOf } from '../giant/sevenHandRests.js';
@@ -7,17 +8,23 @@ import { heightAt, underHerFace } from '../world/land.js';
 import { HALL_CLOCK } from '../world/bedsideThings.js';
 import { PLACES } from '../world/landmarks.js';
 
-/** Signs up at once; high over the ground, on a bedpost or under the seed, there is more to see. */
-const MOST = 5;
+/** Flags up at once; high over the ground, on a bedpost or under the seed, there is more to see. */
+const MOST = 4;
 const MOST_ALOFT = 9;
 /** How many are thought of, since some will stand in each other's way. */
 const THOUGHT_OF = 12;
 const ALOFT = 18;
-/** Things that stand up off the land: how high to hang their names. */
+/** How long a pole is on the glass, and the room a flag keeps round it. */
+const POLE = 15;
+const ROOM = 9;
+/** For so long after her hand has come down, the road it has freed is flagged; the one it shut, only from near. */
+const NEWS = 40;
+const NEAR_HAND = 260;
+/** The clock is flagged in the last minute before it strikes. */
+const LAST_MINUTE = 60;
+/** Things that stand up off the land: how high to stick their flags. */
 const TALL = { wool: 62, book: 62, spectacles: 58, blocks: 82, slippers: 34, reel: 50, nightLight: 56, thimble: 42, comb: 58, top: 66, cocoa: 66 };
-/** What the clock will do next, for whoever can see it: the name it goes by, and what it will cost. */
-const strikes = ({ seconds }) => `Strikes ${hourName(hourOf(seconds) + 1)} in ${formatClock(untilStrike(seconds))}`;
-const costs = (night) => (sleepsThrough(night) ? 'she sleeps through it' : 'costs her a moon');
+const POST_TOP = 128;
 const isAloft = ({ mode, at, pim }) => mode === 'foot' && (pim.gliding || at.y - heightAt(at.x, at.z) > ALOFT);
 const isPost = (place) => place.id.includes('East') || place.id.includes('West');
 
@@ -30,88 +37,94 @@ function hidden(eyeAt, to) {
   return false;
 }
 
+/** From up on a bedpost: everything lost that you know of, there where it lies. */
+function lostThings({ buttons, troubles, post }) {
+  const { sheep } = troubles.byId;
+  const flock = sheep.flock.filter((one) => sheep.known(one)).map((one, i) => ({ id: `sheep${i}`, name: 'Lost sheep', x: one.x, z: one.z }));
+  const letters = post.waiting().map(({ sender }) => ({ id: `letter${sender.id}`, name: 'A letter waits', x: sender.x, z: sender.z }));
+  const finds = buttons.items.filter((item) => buttons.known(item)).map((item) => ({ id: `button${item.id}`, name: 'Lost button', x: item.x, z: item.z }));
+  return [...flock, ...letters, ...finds].map((thing) => ({ ...thing, kind: 'find' }));
+}
+
+/** What her hand is doing to the roads: where it is about to come down, or what it has just shut and set free. */
+function aboutHerHand({ hand, night, at }) {
+  const { rest, shown } = hand.itch;
+  if (hand.going || (rest && shown > 0.3)) {
+    const to = hand.going ?? rest;
+    const [x, z] = handToPlan(to, 88, 4);
+    return [{ id: 'itch', kind: 'itch', name: hand.going ? 'Her hand lands here' : 'She will reach here', x, z, words: `shuts ${roadOf(to)}` }];
+  }
+  const flags = [];
+  const [x, z] = palmOf(hand.rest);
+  if (Math.hypot(x - at.x, z - at.z) < NEAR_HAND) flags.push({ id: 'shut', kind: 'shut', name: `${roadOf(hand.rest)} is shut`, x, z, words: '' });
+  if (hand.left !== hand.rest && night.seconds - (hand.landedAt ?? -NEWS) < NEWS) {
+    const [a, b] = palmOf(hand.left);
+    flags.push({ id: 'open', kind: 'open', name: `${roadOf(hand.left)} is open`, x: a, z: b, words: '' });
+  }
+  return flags;
+}
+
 export function createPlaceNames() {
   const spot = new THREE.Vector3();
-  const signs = Array.from({ length: THOUGHT_OF }, () => {
+  const flags = Array.from({ length: THOUGHT_OF }, () => {
     const el = document.createElement('span');
     const far = document.createElement('small');
     el.append(document.createTextNode(''), far);
     document.getElementById('place-names').append(el);
-    return { el, far, place: null, name: '', metres: '', half: 0 };
+    return { el, far, place: null, words: '', half: 0, tall: 0 };
   });
   let since = 1;
 
   /** Whether `spot` is on the glass, and not at its very edge. */
   function inView(eye) {
     spot.project(eye);
-    return spot.z < 1 && Math.abs(spot.x) < 0.9 && Math.abs(spot.y) < 0.95;
+    return spot.z < 1 && Math.abs(spot.x) < 0.94 && Math.abs(spot.y) < 0.95;
   }
 
-  /** Where the open seed is on the glass, while Pim hangs under it: names stay off it. */
-  function seedOnGlass({ pim, chase: { eye, yaw } }, w, h) {
-    if (!pim.gliding) return null;
-    spot.set(pim.x, pim.y + 3.5, pim.z).project(eye);
-    const [x, y] = [(spot.x * 0.5 + 0.5) * w, (0.5 - spot.y * 0.5) * h];
-    spot.set(pim.x - Math.cos(yaw) * 2.3, pim.y + 3.5, pim.z + Math.sin(yaw) * 2.3).project(eye);
-    const wide = Math.abs((spot.x * 0.5 + 0.5) * w - x);
-    return { x, y, wide, high: wide * 0.45 };
-  }
-
-  /** From up on a bedpost: everything lost that you know of, there where it lies. */
-  function lost({ night, buttons, troubles, post }) {
-    const finds = buttons.items.filter((item) => buttons.known(item)).map((item) => ({ id: `button${item.id}`, name: 'Lost button', x: item.x, z: item.z }));
-    const letters = post.waiting().map(({ sender }) => ({ id: `letter${sender.id}`, name: 'A letter waits', x: sender.x, z: sender.z }));
-    const { sheep } = troubles.byId;
-    const flock = sheep.flock.filter((one) => sheep.known(one)).map((one, i) => ({ id: `sheep${i}`, name: 'Lost sheep', x: one.x, z: one.z }));
-    return [...flock, ...letters, ...finds].map((thing) => ({ ...thing, kind: 'find' }));
-  }
-
-  /** The goal first, then the places already found that can be seen from here, the most telling of them first. */
+  /** The goal first, then her hand and the clock, then the places already found that can be seen from here, the most telling of them first. */
   function choose(game) {
     const { eye } = game.chase;
     const { position } = eye;
-    const { goal } = game.nav;
+    const { night, nav: { goal } } = game;
     const away = (p) => Math.hypot(p.x - game.at.x, p.z - game.at.z);
     const chosen = goal && away(goal) > 14 ? [{ id: 'goal', kind: 'goal', name: goal.name, x: goal.x, z: goal.z }] : [];
-    const { rest, shown } = game.hand.itch;
-    if (rest && shown > 0.3) {
-      const [x, z] = handToPlan(rest, 88, 4);
-      chosen.push({ id: 'itch', kind: 'itch', name: game.hand.going ? 'Her hand falls here' : 'She will reach here', x, z, words: `shuts ${roadOf(rest)}` });
+    chosen.push(...aboutHerHand(game));
+    const left = untilStrike(night.seconds);
+    if (left < LAST_MINUTE && !sleepsThrough(night)) {
+      spot.set(HALL_CLOCK.x, HALL_CLOCK.y + 146, HALL_CLOCK.z);
+      if (!hidden(position, spot)) chosen.push({ ...HALL_CLOCK, kind: 'clock', name: `Strikes ${hourName(hourOf(night.seconds) + 1)} in ${formatClock(left)}`, words: 'costs a moon' });
     }
-    if (!game.hand.going && !(rest && shown > 0.3)) {
-      // What her hand has done to the roads, for as long as it lies there.
-      const { rest: lies, left } = game.hand;
-      const [x, z] = palmOf(lies);
-      chosen.push({ id: 'shut', kind: 'shut', name: `${roadOf(lies)} is shut`, x, z, words: 'her hand lies on it' });
-      if (left !== lies) {
-        const [a, b] = palmOf(left);
-        chosen.push({ id: 'open', kind: 'open', name: `${roadOf(left)} is open`, x: a, z: b, words: 'her hand lay here' });
-      }
-    }
-    spot.set(HALL_CLOCK.x, HALL_CLOCK.y + 146, HALL_CLOCK.z);
-    if (!game.night.done && !hidden(position, spot)) chosen.push({ ...HALL_CLOCK, name: strikes(game.night), words: costs(game.night) });
     if (isAloft(game)) {
-      for (const thing of lost(game)) {
-        spot.set(thing.x, heightAt(thing.x, thing.z) + 8, thing.z);
+      for (const thing of lostThings(game)) {
         if (chosen.length >= THOUGHT_OF - 3) break;
+        spot.set(thing.x, heightAt(thing.x, thing.z) + 8, thing.z);
         if (!hidden(position, spot) && inView(eye)) chosen.push(thing);
       }
     }
     // The nearer the better, but what stands up off the land can be told from much further.
     const telling = (p) => away(p) * (TALL[p.id] ? 0.4 : isPost(p) ? 2 : 1);
-    const known = PLACES.filter((p) => game.night.found.has(p.id) && !(goal && Math.hypot(p.x - goal.x, p.z - goal.z) < 34) && away(p) > 50 && away(p) < 1100).sort((a, b) => telling(a) - telling(b));
+    const known = PLACES.filter((p) => night.found.has(p.id) && !(goal && Math.hypot(p.x - goal.x, p.z - goal.z) < 34) && away(p) > 50 && away(p) < 1100).sort((a, b) => telling(a) - telling(b));
     for (const p of known) {
       if (chosen.length >= THOUGHT_OF) break;
-      spot.set(p.x, heightAt(p.x, p.z) + (isPost(p) ? 128 : TALL[p.id] ?? 16), p.z);
-      if (hidden(position, spot)) continue;
-      if (inView(eye)) chosen.push(p);
+      spot.set(p.x, heightAt(p.x, p.z) + (isPost(p) ? POST_TOP : TALL[p.id] ?? 16), p.z);
+      if (!hidden(position, spot) && inView(eye)) chosen.push(p);
     }
-    signs.forEach((sign, i) => { sign.place = chosen[i] ?? null; });
+    flags.forEach((flag, i) => { flag.place = chosen[i] ?? null; });
+  }
+
+  /** Where the open seed is on the glass, while Pim hangs under it: as a box, and no flag goes on it. */
+  function seedOnGlass({ pim, chase: { eye, yaw } }, w, h) {
+    if (!pim.gliding) return [];
+    spot.set(pim.x, pim.y + 3.5, pim.z).project(eye);
+    const [x, y] = [(spot.x * 0.5 + 0.5) * w, (0.5 - spot.y * 0.5) * h];
+    spot.set(pim.x - Math.cos(yaw) * 2.3, pim.y + 3.5, pim.z + Math.sin(yaw) * 2.3).project(eye);
+    const wide = Math.abs((spot.x * 0.5 + 0.5) * w - x);
+    return [[x - wide, y - wide * 0.5, x + wide, y + wide]];
   }
 
   return {
-    /** `blocked(x, y)` says where other words are standing on the glass. */
-    step(dt, game, blocked) {
+    /** `boxes` says where other words are standing on the glass: left, top, right, bottom. */
+    step(dt, game, boxes) {
       since += dt;
       if (since > 0.3) {
         since = 0;
@@ -119,46 +132,44 @@ export function createPlaceNames() {
       }
       const { eye } = game.chase;
       const { innerWidth: w, innerHeight: h } = window;
-      const taken = [];
-      const seed = seedOnGlass(game, w, h);
+      const taken = [...boxes, ...seedOnGlass(game, w, h)];
       const most = isAloft(game) ? MOST_ALOFT : MOST;
-      for (const sign of signs) {
-        const { place, el } = sign;
+      let up = 0;
+      for (const flag of flags) {
+        const { place, el } = flag;
         el.style.display = 'none';
-        if (!place || taken.length >= most) continue;
-        // Where her face is just behind it, a name hangs below its place instead of standing over it.
+        if (!place || up >= most) continue;
+        // Where her face is just behind it, a flag hangs below its place instead of standing over it.
         const far = Math.hypot(place.x - game.at.x, place.z - game.at.z);
-        const goal = place.kind === 'goal';
-        const hangs = goal && underHerFace(place.x, place.z) && far > 90;
-        spot.set(place.x, place.y ?? heightAt(place.x, place.z) + (isPost(place) ? 128 : TALL[place.id] ?? (hangs ? 0 : place.kind ? 7 : 16)), place.z).project(eye);
-        if (spot.z > 1 || Math.abs(spot.y) > 0.95 || Math.abs(spot.x) > 0.97) continue;
-        if (sign.name !== place.name) {
-          sign.name = place.name;
+        const hangs = place.kind === 'goal' && underHerFace(place.x, place.z) && far > 90;
+        const high = place.y ?? heightAt(place.x, place.z) + (isPost(place) ? POST_TOP : TALL[place.id] ?? (hangs ? 0 : place.kind ? 5 : 14));
+        spot.set(place.x, high, place.z).project(eye);
+        if (spot.z > 1 || Math.abs(spot.y) > 0.97 || Math.abs(spot.x) > 0.98) continue;
+        const said = place.words ?? `${Math.round(far)} m`;
+        const words = `${place.name}|${said}`;
+        if (flag.words !== words) {
+          flag.words = words;
           el.firstChild.data = place.name;
-          sign.metres = sign.far.textContent = '';
+          flag.far.textContent = said;
+          flag.far.hidden = said === '';
+          el.className = place.kind ?? '';
           el.style.display = '';
-          sign.half = el.offsetWidth / 2 + (place.kind === 'find' ? 34 : 0);
+          flag.half = el.offsetWidth / 2;
+          flag.tall = el.offsetHeight;
           el.style.display = 'none';
         }
-        // Near the edge a name slides in, so that all of it can be read.
-        const edge = Math.max(sign.half, 50) + 12;
-        const x = clamp((spot.x * 0.5 + 0.5) * w, edge, w - edge);
-        const y = (0.5 - spot.y * 0.5) * h;
-        if (blocked(x, y)) continue;
-        const middle = y + (hangs ? 46 : -26);
-        // Names keep their distance from each other; the ones that matter now may stand closer.
-        const room = place.kind === 'find' ? 32 : place.kind ? 54 : 84;
-        if (seed && Math.abs(seed.x - x) < seed.wide + sign.half && Math.abs(seed.y - middle) < seed.high + 24) continue;
-        if (taken.some(([a, b, other]) => Math.abs(a - x) < 170 && Math.abs(b - middle) < Math.min(room, other))) continue;
-        taken.push([x, middle, room]);
+        // Near the edge a flag slides in along its pole, so that all of it can be read.
+        const [at, y] = [(spot.x * 0.5 + 0.5) * w, (0.5 - spot.y * 0.5) * h];
+        const x = clamp(at, flag.half + 12, w - flag.half - 12);
+        const top = hangs ? y + POLE : y - POLE - flag.tall;
+        const box = [x - flag.half - ROOM, top - ROOM, x + flag.half + ROOM, top + flag.tall + ROOM];
+        if (box[1] < 0 || box[3] > h || taken.some((b) => box[2] > b[0] && box[0] < b[2] && box[3] > b[1] && box[1] < b[3])) continue;
+        taken.push(box);
+        up += 1;
         el.style.display = '';
-        el.className = place.kind ?? '';
-        const metres = place.words ?? `${Math.round(far)} m`;
-        if (sign.metres !== metres) {
-          sign.metres = metres;
-          sign.far.textContent = metres;
-        }
-        el.style.transform = `translate(-50%, ${hangs ? '20px' : '-100%'}) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        el.classList.toggle('hangs', hangs);
+        el.style.setProperty('--pole', `${clamp(at - x + flag.half - 1, 10, flag.half * 2 - 12).toFixed(1)}px`);
+        el.style.transform = `translate(${(x - flag.half).toFixed(1)}px, ${top.toFixed(1)}px)`;
       }
     },
   };

@@ -11,11 +11,13 @@ import { createNailsAndBeads } from './nailsAndBeads.js';
 import { ITCHES } from './noiseStirsHer.js';
 import { handToPlan, restById } from './sevenHandRests.js';
 
-/** Up in the air, wherever it is going: high over her belly, where the whole of her can see it. With somebody aboard it is held level, and turned for the view. */
+/** Up in the air, wherever it is going: high over her belly, where the whole of her can see it. */
 const ALOFT = { x: -100, y: 210, z: -176, heading: Math.PI / 3 };
-const ALOFT_CARRYING = { ...ALOFT, heading: 0.6 };
-/** Where riders end up on the back of it, in its own frame: in the middle, the bed beside its warden. */
-const SEATS = [[36, 8], [24, 4]];
+/** With somebody aboard she holds it up before her own face, fingers first and tipped a little, so that they look out over them. */
+const ALOFT_CARRYING = { x: -150, y: 205, z: -120, heading: 2.75 };
+const TIPPED = 0.38;
+/** Where riders end up on the back of it, in its own frame: on the knuckles, the bed a little ahead of its warden. */
+const SEATS = [[46, 5], [53, -6]];
 const HOVER = 74;
 const RAISED = { elbow: [0.25, 0.9, -0.45] };
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -34,6 +36,8 @@ export function createHerHand(game) {
     /** Where it lay before that. */
     left: restById('belly'),
     time: 0,
+    /** Set while it is to stay up where it is. */
+    waits: false,
     riders: [],
     /** While it is in the air: how high her arm will be over a point once it is down. */
     lies: null,
@@ -69,7 +73,7 @@ export function createHerHand(game) {
     const lie = over < 0.5 ? from : to;
     pole.set(lie.elbow[0] - x, 0, lie.elbow[2] - z).normalize();
     const k = smoothstep(0, 0.6, up);
-    const droop = carrying ? 0.04 : 0.3 + 0.13 * Math.sin(time * 3.1) * search;
+    const droop = carrying ? TIPPED * smoothstep(LIFTED * 0.5, LIFTED, t) : 0.3 + 0.13 * Math.sin(time * 3.1) * search;
     flesh.pose(x, y, z, heading, up * droop, up * (carrying ? 0.03 : 0.1) * Math.sin(time * 2.3) * search, [lerp(pole.x, RAISED.elbow[0], k), lerp(-0.25, RAISED.elbow[1], k), lerp(pole.z, RAISED.elbow[2], k)]);
     flesh.shade(0.62 * smoothstep(0.05, 0.4, up));
   }
@@ -124,6 +128,7 @@ export function createHerHand(game) {
     if (hand.going) return false;
     hand.going = rest;
     hand.time = 0;
+    hand.waits = false;
     from = lyingPose(hand.rest);
     // Nothing lies there yet: allow for the thickness of a wrist.
     to = lyingPose(rest);
@@ -147,7 +152,7 @@ export function createHerHand(game) {
       itch.step(dt, time, sure > 0 ? reachFor(itch.x, itch.z, hand.rest) : itch.rest, sure);
       return null;
     }
-    hand.time += dt;
+    if (!hand.waits) hand.time += dt;
     pose(Math.min(hand.time, LANDS), time);
     carry();
     itch.step(dt, time, hand.going, 1);

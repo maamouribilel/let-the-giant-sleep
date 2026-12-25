@@ -1,8 +1,8 @@
 // The little map, stretched in an embroidery hoop: the whole giant, both ways across her, and you.
 import { drawArrow, drawHand, drawLetter, drawMarker, drawRoutes, HERSELF, PORTRAIT, toMap } from './paperMap.js';
 
-const WIDE = 640;
-const TALL = 406;
+const WIDE = 678;
+const TALL = 430;
 const scale = WIDE / PORTRAIT.width;
 
 export function createHoopMap(portrait) {

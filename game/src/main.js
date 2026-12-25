@@ -68,6 +68,10 @@ async function open(renderer) {
   window.addEventListener('resize', resize);
   resize();
 
+  /** How long the camera takes to come down from over her to over your shoulder. */
+  const FLY_IN = 3.6;
+  /** Whether the ending stands on the screen. Stay up, and the night goes on, map and all. */
+  const over = () => game.ended && !$('ending').hidden;
   /** title, playing, or paused. */
   let state = 'title';
   let last = performance.now();
@@ -81,7 +85,9 @@ async function open(renderer) {
     $('title-screen').classList.add('leaving');
     setTimeout(() => { $('title-screen').hidden = true; }, 900);
     hud.show(true);
-    hud.headline(8);
+    hud.opening(true);
+    hud.headline(11);
+    chase.swoop(FLY_IN);
     canvas.focus();
     input.settle();
     input.catchPointer();
@@ -148,7 +154,7 @@ async function open(renderer) {
     if (state === 'title') drift(dt);
     else {
       if (input.take('sound')) hud.toast(sound.toggle() ? 'Sound off' : 'Sound on');
-      if (input.take('map') && state === 'playing' && !game.ended) {
+      if (input.take('map') && state === 'playing' && !over()) {
         map.toggle();
         if (map.open) input.freePointer();
         else input.catchPointer();
@@ -172,8 +178,9 @@ async function open(renderer) {
         input.settle();
         return;
       }
-      if (input.takeClick() && !input.caught && !game.ended) input.catchPointer();
+      if (input.takeClick() && !input.caught && !over()) input.catchPointer();
       game.step(dt, window.innerHeight * sharpness);
+      hud.opening(chase.swooping);
       lens.fade.value = game.fade;
       input.settle();
       // Two slow seconds in a row, and the picture gets a little softer instead of the game slower.

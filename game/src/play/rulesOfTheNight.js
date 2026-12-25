@@ -33,7 +33,9 @@ import { createMotes } from '../world/motes.js';
 import { buttonMaker } from '../props/buttons.js';
 import { smoothstep } from '../util/math.js';
 
-export const START = { x: 12, z: 436, heading: -Math.PI / 2 };
+/** Where a new night begins: the bed on the road through Palmstead, and Pim some steps behind it. Straight ahead is the bed, and beyond it her face. */
+export const START = { x: 12, z: 436, heading: -1.85 };
+const FIRST_LOOK = { yaw: -2.23, pitch: 0.11, back: 8 };
 const STEP = 1 / 60;
 const { surfaceAt } = land;
 
@@ -159,6 +161,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
     stir.moons = night.moons;
     if (!hand.going && stir.step(dt, { surface, speed: Math.abs(game.at.speed), rolling, grounded, tiptoe: pim.tiptoe && !rolling, humming: game.humming })) game.reach();
     hand.itch.at(game.at.x, game.at.z, 1 - Math.exp(-stir.noise * 1.6 * dt));
+    game.ride.tune.step(dt);
     if (hand.step(dt, time, stir.level) === 'lands') moves.lands();
     if (stir.level > RESTLESS && !hand.going) {
       shiver -= dt;
@@ -215,8 +218,7 @@ export function createGame({ world, input, chase, sound, hud, night }) {
 
     // Pose, then look.
     about.pose(dt, time, smoothstep(1.6, 3.4, world.evening.position));
-    const toward = hand.going ? Math.atan2(hand.going.wrist[0] - game.at.x, hand.going.wrist[1] - game.at.z) : 0;
-    chase.step(dt, { ...game.at, mode: about.shot, toward }, input.takeLook());
+    chase.step(dt, { ...game.at, mode: about.shot }, input.takeLook());
     if (!night.done) leaveTracks(night, game.at);
     speedLines.step(dt, bed, game.mode === 'bed' || game.mode === 'fly', game.mode === 'fly');
     game.motes.step(dt, game.at, viewHeight);
@@ -241,8 +243,9 @@ export function createGame({ world, input, chase, sound, hud, night }) {
       chase.cut(where.heading);
     } else {
       bed.placeAt(START.x, START.z, START.heading);
-      pim.placeAt(START.x + 6.5, START.z + 3.4, -1.9);
-      chase.cut(-1.42, 0.2);
+      const { yaw, pitch, back } = FIRST_LOOK;
+      pim.placeAt(START.x - Math.sin(yaw) * back, START.z - Math.cos(yaw) * back, yaw);
+      chase.cut(yaw, pitch);
     }
     game.buttons.load();
     world.evening.settle(night.settled.size, true);

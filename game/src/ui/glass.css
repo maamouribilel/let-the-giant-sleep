@@ -1,0 +1,185 @@
+/* What stands on the glass while you play. One material, night cloth: dark plum with a brass thread, so that
+   every word reads at any size, and the middle of the picture belongs to the world. */
+:root {
+  --night: rgba(38, 20, 46, 0.84);
+  --brass: rgba(255, 207, 112, 0.42);
+  --cream: #fff6e2;
+  --gold: #ffcf70;
+  --mint: #93f2de;
+  --coral: #ffab93;
+  --quiet: #129483;
+  --quick: #d9640f;
+  --ride: #8158cc;
+}
+#hud { position: fixed; inset: 0; pointer-events: none; color: var(--cream); transition: opacity 0.5s; }
+#hud.away { opacity: 0; }
+/* the corners of the picture fall into shade, so that words can stand there without a box */
+#hud::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 58% 46% at 0 0, rgba(34, 14, 46, 0.66), rgba(34, 14, 46, 0) 100%); opacity: 0; transition: opacity 0.8s; }
+#hud:has(#headline:not([hidden]))::before { opacity: 1; }
+
+.night, #hoop, #ways, #sleep, #wind, #prompt, #spoken, #hint, #news, #toasts div {
+  background: var(--night); border-radius: 15px; box-shadow: inset 0 0 0 1.5px var(--brass), 0 6px 20px rgba(24, 8, 34, 0.32);
+}
+
+/* the name of the night, for the first look round, and under it what there is to do */
+#top-left { position: absolute; left: 24px; top: 18px; width: 520px; display: grid; gap: 14px; justify-items: start; }
+#headline { animation: arrive 0.8s ease-out; transition: opacity 0.8s; text-shadow: 0 2px 3px rgba(24, 8, 34, 0.75), 0 0 22px rgba(24, 8, 34, 0.6); }
+#headline.leaving { opacity: 0; }
+#headline h1 { margin: 0; font: 900 45px/1 var(--display); letter-spacing: -0.025em; white-space: nowrap; }
+#headline p { margin: 7px 0 0; font: 700 24px/1.2 var(--label); }
+#headline p b { display: block; color: var(--gold); font-weight: 700; }
+#task { display: grid; grid-template-columns: 44px auto; gap: 12px; align-items: center; padding: 8px 18px 9px 9px; }
+#task-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--red); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--cream); }
+#task-icon svg { width: 28px; height: 28px; fill: none; stroke: var(--cream); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#task-title { margin: 0; font: 700 23px/1.05 var(--display); }
+#task-step { margin: 3px 0 0; max-width: 330px; font: 600 20px/1.16 var(--label); text-wrap: balance; }
+#task-head { display: flex; align-items: center; gap: 12px; }
+#task-gauge { display: flex; align-items: center; gap: 7px; font: 700 20px/1 var(--label); }
+#task-gauge i { width: 74px; height: 10px; border-radius: 6px; background: rgba(255, 246, 226, 0.22); overflow: hidden; color: var(--mint); }
+#task-gauge.warn i { color: var(--coral); }
+
+/* the little map in its brass hoop, and what has been found so far */
+#hoop { position: absolute; right: 20px; top: 18px; width: 236px; padding: 5px 5px 7px; }
+#hoop canvas { display: block; width: 226px; height: 143px; border-radius: 11px; box-shadow: 0 0 0 2px #d8a344; }
+#tally { margin: 8px 0 0; padding: 0 7px; display: grid; grid-template-columns: max-content max-content; justify-content: space-between; gap: 1px 6px; font: 700 17px/1.24 var(--label); }
+#tally svg { display: none; }
+#tally small { font-size: inherit; font-weight: 600; color: #e7cfd9; }
+
+/* the ways: one line each. How long, what it costs her sleep, and what comes of it */
+.ways { position: absolute; display: grid; grid-template-columns: auto auto auto auto auto; gap: 5px 0; width: max-content; }
+.ways h3 { grid-column: 1 / -1; margin: 0 0 1px 4px; font: 700 19px/1.15 var(--label); color: var(--gold); }
+.ways button {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 13px; align-items: center; white-space: nowrap; text-align: left;
+  border: 0; border-radius: 10px; padding: 3px 11px 3px 4px; background: none; color: var(--cream); font: 700 21px/1.15 var(--label);
+}
+.ways .quiet { --way: var(--quiet); }
+.ways .quick { --way: var(--quick); }
+.ways .ride { --way: var(--ride); }
+.ways kbd { margin: 0; padding: 0; min-width: 0; width: 30px; height: 28px; font: 700 20px/28px var(--label); color: var(--cream); background: var(--way); border-radius: 8px; }
+.ways strong { font-size: 23px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.ways small { display: flex; align-items: center; justify-content: flex-end; gap: 2px; font-size: 20px; color: var(--gold); }
+.ways small svg { width: 17px; height: 17px; fill: var(--gold); stroke: var(--gold); stroke-width: 1.6; stroke-linejoin: round; }
+.ways small.free { color: var(--mint); }
+.ways em { font: 600 19px/1.15 var(--label); color: var(--mint); }
+.ways em.pays { color: var(--coral); }
+.ways .chosen { background: rgba(255, 246, 226, 0.15); }
+.ways .chosen kbd { box-shadow: 0 0 0 2px var(--cream); }
+.ways .shut { --way: #b3262c; }
+.ways .shut em { animation: warn 0.5s ease-in-out infinite alternate; }
+@keyframes warn { from { opacity: 0.6; } to { opacity: 1; } }
+#ways { left: 20px; bottom: 20px; padding: 9px 9px 10px; }
+/* once you are well under way only the one you follow stays up */
+#ways.tucked { padding: 4px; }
+#ways.tucked h3, #ways.tucked button:not(.chosen), #ways.tucked em { display: none; }
+#ways.tucked .chosen { background: none; }
+
+/* wind and speed, only while riding */
+#wind { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 11px; padding: 5px 20px 5px 6px; border-radius: 36px; }
+#wind svg { width: 54px; height: 54px; }
+.wind-face { fill: #2e5c78; stroke: rgba(24, 8, 34, 0.7); stroke-width: 12; }
+#breath-ring { fill: none; stroke: var(--gold); stroke-width: 9; transform: rotate(-90deg); stroke-dasharray: 50 100; stroke-linecap: round; }
+#breath-arrow path { fill: var(--cream); }
+#wind.in .wind-face { fill: #6b3f74; }
+#wind.fair .wind-face { fill: var(--teal); }
+#wind p { margin: 0; font: 600 19px/1.12 var(--label); white-space: nowrap; }
+#wind strong { display: block; font: 700 25px/1.05 var(--label); font-variant-numeric: tabular-nums; }
+
+/* how she sleeps: her eye, and how many moons deep */
+#sleep { position: absolute; right: 20px; bottom: 20px; width: 236px; display: grid; grid-template-columns: 54px 1fr; gap: 11px; align-items: center; padding: 8px 12px 9px 11px; overflow: hidden; }
+#eye { width: 54px; height: 33px; display: block; overflow: visible; }
+#eye-skin { fill: #eeb592; stroke: rgba(24, 8, 34, 0.7); stroke-width: 5; }
+.lash-line { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+#sleep p { margin: 0; }
+#sleep strong { display: block; font: 700 18px/1.15 var(--label); white-space: nowrap; }
+#moons { display: flex; gap: 3px; margin-top: 4px; }
+#moons svg { width: 21px; height: 21px; fill: none; stroke: #8b7296; stroke-width: 1.8; stroke-linejoin: round; display: block; }
+#moons .have svg { fill: var(--gold); stroke: var(--gold); }
+/* the noise she has heard runs along the foot of it */
+#stir-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255, 246, 226, 0.12); color: #9db4ff; }
+#sleep.dozing #stir-bar { color: #ffb347; }
+#sleep.restless #stir-bar, #sleep.restless strong { color: var(--coral); }
+#sleep.restless { animation: tremble 0.18s linear infinite; }
+@keyframes tremble { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(2px, -1px); } 70% { transform: translate(-2px, 1px); } }
+
+/* names in the world, on little flags stuck in the places themselves */
+#place-names span { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 3px 11px 4px; border-radius: 9px; background: var(--night); font: 700 19px/1.15 var(--label); }
+#place-names span::after { content: ''; position: absolute; left: var(--pole, 50%); top: 100%; width: 2px; height: 15px; background: rgba(255, 246, 226, 0.85); }
+#place-names .hangs::after { top: auto; bottom: 100%; }
+#place-names small { margin-left: 8px; font-size: inherit; color: var(--gold); }
+#place-names .goal { background: var(--gold); color: var(--ink); font-size: 23px; padding: 4px 13px 5px; }
+#place-names .goal small { color: #8a2a24; }
+#place-names .goal::after { background: var(--gold); width: 3px; }
+#place-names .itch { background: #b3262c; font-size: 21px; }
+#place-names .itch small { color: #ffe1b8; }
+#place-names .shut { background: rgba(146, 32, 42, 0.9); }
+#place-names .open { background: rgba(14, 104, 92, 0.92); }
+#place-names .find { background: rgba(38, 20, 46, 0.8); color: #ffe27a; }
+#place-names .clock { background: rgba(38, 20, 46, 0.84); }
+
+/* the latest of the night, for a few seconds after it happens */
+.lines { margin: 0; padding: 0; list-style: none; font: 700 20px/1.2 var(--label); }
+.lines li { white-space: nowrap; }
+.lines i { font-style: normal; }
+.lines time { display: inline-block; color: #cdb9c6; }
+.lines .more { color: var(--mint); }
+.lines .less { color: var(--coral); }
+.lines b { margin-left: 4px; }
+#news { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 7px 18px 8px; animation: arrive 0.4s ease-out; }
+#news:empty, #hud:has(#wind:not([hidden]), #prompt:not([hidden]), #spoken:not([hidden])) #news { display: none; }
+
+/* what you can do, and over it what somebody is saying; the wind stands below them while you ride */
+#voices { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: grid; justify-items: center; gap: 9px; }
+#hud:has(#wind:not([hidden])) #voices { bottom: 98px; }
+#prompt { grid-row: 2; padding: 7px 18px 8px 11px; font: 700 24px/1.25 var(--label); white-space: nowrap; }
+#prompt kbd { background: var(--cream); color: var(--ink); font: 700 22px/1.45 var(--label); }
+#prompt.quiet { font-size: 20px; opacity: 0.92; }
+#prompt.off kbd { display: none; }
+#prompt.off { font-size: 20px; padding-left: 18px; }
+#spoken { grid-row: 1; width: max-content; max-width: clamp(300px, 100vw - 700px, 600px); padding: 10px 22px 12px; text-align: center; text-wrap: balance; font: 600 22px/1.25 var(--label); }
+#spoken strong { display: block; color: var(--gold); font-size: 20px; }
+#spoken strong:empty { display: none; }
+#bubble { position: absolute; left: 0; top: 0; width: max-content; max-width: 400px; padding: 12px 22px 14px; border-radius: 18px; background: #fffaf0; color: var(--ink); box-shadow: 0 6px 20px rgba(24, 8, 34, 0.34); text-wrap: balance; font: 700 25px/1.2 var(--label); }
+#bubble strong { display: block; font: 700 21px/1.2 var(--label); color: var(--red); }
+#bubble::after { content: ''; position: absolute; left: var(--tail); bottom: -15px; border: 14px solid transparent; border-top-color: #fffaf0; border-bottom: 0; transform: translateX(-50%); }
+#hint { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); width: max-content; padding: 15px 26px; font: 600 22px/1.5 var(--label); max-width: 640px; text-align: center; animation: arrive 0.45s ease-out; }
+#hint kbd { background: var(--cream); color: var(--ink); }
+#toasts { position: absolute; left: 50%; top: 132px; transform: translateX(-50%); display: grid; gap: 7px; justify-items: center; }
+#toasts div { padding: 6px 17px 7px; font: 700 21px/1.2 var(--label); animation: arrive 0.35s ease-out; }
+
+/* a banner, for the moments that matter */
+#banner { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); width: clamp(420px, 100vw - 620px, 720px); text-align: center; text-wrap: balance; animation: arrive 0.6s ease-out; text-shadow: 0 2px 3px rgba(24, 8, 34, 0.8), 0 0 24px rgba(24, 8, 34, 0.75); }
+#banner h1 { margin: 0; font: 900 clamp(34px, 3.5vw, 54px)/1.04 var(--display); letter-spacing: -0.02em; }
+#banner p { margin: 6px 0 0; font: 700 23px/1.2 var(--label); }
+#banner.warning h1 { color: var(--coral); }
+#hud:has(#banner:not([hidden]))::before { opacity: 1; background: radial-gradient(ellipse 58% 30% at 50% 17%, rgba(34, 14, 46, 0.68), rgba(34, 14, 46, 0) 100%); }
+
+/* a scene she plays herself: two dark bands, one line, and nothing else on the glass */
+#cinema { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+#cinema::before, #cinema::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #140a1a; }
+#cinema::before { top: 0; }
+#cinema::after { bottom: 0; }
+#cinema p { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 9vh; margin: 0; line-height: 9vh; text-align: center; font-family: var(--label); font-weight: 700; font-size: clamp(24px, 4.4vh, 38px); }
+#cinema b { color: var(--gold); }
+#cinema kbd { margin: 0 0.15em; color: var(--ink); background: var(--cream); font-family: var(--label); }
+#hush { position: absolute; right: 13%; bottom: 15vh; width: 24vh; height: 24vh; opacity: 0; transition: opacity 0.4s; }
+#hush .sky { fill: rgba(38, 20, 46, 0.78); }
+#hush .rim { fill: none; stroke: var(--cream); stroke-width: 4; stroke-dasharray: 2 1; }
+#hush-moon { fill: var(--gold); }
+#hush.waits, #hush.hums, #hush.hushed, #hush.soon, #hush.late { opacity: 1; }
+#hush.waits .rim { animation: warn 0.5s ease-in-out infinite alternate; }
+#hush.hushed .rim { stroke: var(--gold); stroke-dasharray: none; stroke-width: 7; }
+#hush.soon #hush-moon, #hush.late #hush-moon { fill: #8b7296; }
+#hud.scene #cinema { opacity: 1; }
+#hud.scene > :not(#cinema) { opacity: 0; }
+
+/* a picture is taken of things as they are, not on their way */
+.posed #hud *, .posed #hud, .posed #hud::before { animation: none !important; transition: none !important; }
+@keyframes arrive { from { opacity: 0; margin-top: 12px; } to { opacity: 1; margin-top: 0; } }
+
+@media (max-width: 1080px), (max-height: 640px) {
+  #top-left, #hoop, #ways, #wind, #sleep { zoom: 0.8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sleep.restless { animation: none; }
+}
+#hud.opening > :not(#top-left), #hud.opening #task { opacity: 0; }

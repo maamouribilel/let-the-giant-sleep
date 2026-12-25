@@ -10,7 +10,7 @@ const HALF = TABLE / 2;
 
 /** The quilt was sewn a county at a time, by different hands with different scraps: from any hill you can tell by its colours where you are. Each has a middle, and its cloths: a ground colour and the thread or print on it. */
 export const COUNTIES = [
-  { name: 'BUTTERMILK', x: -96, z: 0, cloths: [['#f0e2c4', '#e3cfa6'], ['#f0d0a2', '#e5bb84'], ['#eacdb6', '#dcb59b'], ['#f6ead6', '#e6d5b6']] },
+  { name: 'TEALCROFT', x: -96, z: 0, cloths: [['#1f7a78', '#2f918c'], ['#145e66', '#237680'], ['#2f9a8a', '#49b09e'], ['#0f4c5c', '#1f6272']] },
   { name: 'SKYLARK', x: -6, z: -216, cloths: [['#8fc2c6', '#abd4d5'], ['#a9cfd6', '#c4e0e3'], ['#7db0be', '#98c4ce'], ['#c8ded8', '#b1cfc9']] },
   { name: 'THE BLUES', x: 236, z: -128, cloths: [['#2f4d74', '#40628d'], ['#3d6a94', '#5280a9'], ['#28406a', '#39557f'], ['#5474a0', '#6b89b2']] },
   { name: 'PLUMSIDE', x: -40, z: 206, cloths: [['#7d4b7c', '#90608e'], ['#5f3a66', '#724d79'], ['#93608a', '#a6769c'], ['#6b4a7d', '#7e5e90']] },

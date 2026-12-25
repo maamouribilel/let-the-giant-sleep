@@ -17,12 +17,13 @@ export function newNight() {
     told: {},
     /** The trouble on the task card. */
     tracked: 'milk',
-    /** Where her free hand lies and where it lay before, how many moons deep she sleeps, how often she has reached, how often you rode along, and how often she turned right over. */
+    /** Where her free hand lies and where it lay before, how many moons deep she sleeps, how often she has reached, how often you rode along, how often you hummed her deeper as you did, and how often she turned right over. */
     hand: 'belly',
     handLeft: 'belly',
     moons: 5,
     wakings: 0,
     rides: 0,
+    hushes: 0,
     turns: 0,
     seconds: 0,
     /** When the last trouble was settled, in seconds into the night. */

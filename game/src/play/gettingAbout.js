@@ -186,6 +186,7 @@ export function createGettingAbout(game) {
     carried() {
       const mine = game.carriedAs === 'bed' ? bed : pim;
       mine.speed = 0;
+      pim.humming = game.humming;
       // The sheet goes up for the trip, so that everybody can see who is coming.
       bed.sail = hand.carries(bed) ? 1 : bed.sail;
       bed.fill = 0.7;
@@ -228,7 +229,7 @@ export function createGettingAbout(game) {
     step(dt) {
       const side = game.held ? 0 : input.axis('left', 'right');
       const ahead = game.held ? 0 : input.axis('back', 'forward');
-      game.humming = !game.held && input.held('hum') && (game.mode === 'bed' || (game.mode === 'foot' && pim.grounded));
+      game.humming = !game.held && input.held('hum') && (game.mode === 'bed' || game.mode === 'carried' || (game.mode === 'foot' && pim.grounded));
       if (floatDown) sinkBed(dt);
       by[game.mode]?.(dt, side, ahead);
     },

@@ -2,8 +2,8 @@
 // open, what was settled, and what it did to her sleep.
 import { lastLines } from '../play/nightSoFar.js';
 
-const LINES = 2;
-const STAYS = 40;
+const LINES = 1;
+const STAYS = 12;
 
 export function createNightNews(list) {
   let said = '';

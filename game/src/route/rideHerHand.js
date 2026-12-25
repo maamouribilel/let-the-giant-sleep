@@ -2,7 +2,8 @@
 // are bound with you on the back of it. It is the shortest way there is, it costs two of her moons,
 // and it leaves her hand lying across a different road.
 import { backOf, besideHand, HAND_RESTS } from '../giant/sevenHandRests.js';
-import { LANDS } from '../giant/handShutsRoads.js';
+import { LANDS, LINGERS } from '../giant/handShutsRoads.js';
+import { createHumToHer } from '../giant/humToHer.js';
 import { RIDE_COSTS } from '../giant/noiseStirsHer.js';
 
 /** Climbing on and off again, in seconds. */
@@ -36,7 +37,7 @@ export function planRide(x, z, goal, { hand, plan, secondsOf }) {
   return {
     ride: true, rest, up, down, points: there.points, after: after.points,
     first: there.length, length: there.length + after.length, loud: there.loud + after.loud,
-    seconds: secondsOf(there.points) + SCRAMBLE + LANDS + secondsOf(after.points),
+    seconds: secondsOf(there.points) + SCRAMBLE + LANDS + LINGERS + secondsOf(after.points),
   };
 }
 
@@ -49,6 +50,8 @@ export function createRide(game) {
   const goal = () => game.nav.goal ?? { x: game.at.x + Math.sin(game.chase.yaw) * 300, z: game.at.z + Math.cos(game.chase.yaw) * 300 };
 
   const ride = {
+    /** What you hum to her on the way, when she holds you up before her face. */
+    tune: createHumToHer(game),
     /** Whether you are up on her hand. */
     aboard: () => game.world.armUnderfoot(game.at.x, game.at.z) > 5,
 

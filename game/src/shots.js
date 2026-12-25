@@ -90,7 +90,7 @@ export const SCENES = {
       game.bed.placeAt(226 + Math.sin(yaw) * 2.4 - Math.cos(yaw) * 4.7, -91 + Math.cos(yaw) * 2.4 + Math.sin(yaw) * 4.7, yaw + 0.5);
       chase.cut(yaw, 0.02);
       hud.headline(60);
-      return 60;
+      return window.__steps ?? 330;
     },
   },
   // Far down at her foot end, by day: the bed at full sail up the road from the bedpost, with the whole of

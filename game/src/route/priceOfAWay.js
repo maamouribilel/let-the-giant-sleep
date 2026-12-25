@@ -1,7 +1,7 @@
 // What a way will cost before you take it, and what it is good for: ride it once in the mind, add up every
 // metre she would feel, and say how long it takes, whether the clock strikes first, how many of her moons
 // are gone by then, which road her hand would shut and which it would open, and what there is to find.
-import { clockTime, hourName, hourOf, moonsForStrikes, strikesIn } from '../giant/clockStrikes.js';
+import { hourName, hourOf, moonsForStrikes, strikesIn } from '../giant/clockStrikes.js';
 import { reachFor, runsUnder } from '../giant/handShutsRoads.js';
 import { whatYouPass } from './whatYouPass.js';
 import { roadOf } from '../giant/sevenHandRests.js';
@@ -38,7 +38,7 @@ export function priceOfAWay(route, { stir, riding, hand, surfaceAt, night, thing
     const moons = noise + struck;
     if (noise > stir.moons - struck) return { seconds, moons, shuts: rest, pays: 'she turns over!', gets: '' };
     if (rest) return { seconds, moons, shuts: rest, pays: `shuts ${roadOf(rest)}`, gets: `opens ${roadOf(lies)}` };
-    return { seconds, moons, shuts: null, pays: struck > 0 ? `strikes ${hourName(hourOf(night.seconds) + 1)}` : calm, gets: finds || `there by ${clockTime(night.seconds + seconds)}` };
+    return { seconds, moons, shuts: null, pays: struck > 0 ? `strikes ${hourName(hourOf(night.seconds) + 1)}` : calm, gets: finds };
   };
   if (route.ride) return bill(RIDE_COSTS, route.rest);
   if (hand.going && runsUnder(route, hand.lies)) return { ...bill(0, null, ''), shut: true, pays: 'her hand falls on it', gets: '' };

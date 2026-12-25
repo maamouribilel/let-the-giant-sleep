@@ -1,9 +1,25 @@
-// The camera: over Pim's shoulder on foot, further back and wider the faster the bed goes. The mouse
-// looks around; leave it alone on the bed and it drifts back behind.
+// The camera. It walks over Pim's shoulder, falls back behind the bed as it gathers speed, and opens its lens the
+// faster you go. Stand still, and it does the opposite: it steps back and puts in a long lens, so that whatever is
+// far off comes up large behind you. The mouse always has the last word.
 import * as THREE from 'three';
 import { angleDelta, clamp, damp, lerp, smoothstep } from '../util/math.js';
 import { trunksNear } from '../world/flora.js';
 import { heightAt } from '../world/land.js';
+
+/** For each way of getting about: metres back through a plain lens, how high over the feet it looks, the lens (in degrees), and the one it puts in at rest. `out` is how far over your head it looks, when what is underfoot is not what there is to see. */
+const FRAMES = {
+  foot: { back: 7.4, over: 1.7, lens: 54, rest: 44 },
+  bed: { back: 10.6, over: 2.7, lens: 56, rest: 46 },
+  fly: { back: 17, over: 2.7, lens: 58 },
+  glide: { back: 12, over: 2.5, lens: 56 },
+  lift: { back: 11, over: 1.7, lens: 56 },
+  air: { back: 15, over: 1.7, lens: 60 },
+  carried: { back: 16.5, over: 2.6, lens: 56, out: 4.2 },
+};
+/** Through the plain lens a frame is as wide as it always was; a longer one stands further back, and Pim stays as big as they are. */
+const PLAIN = 58;
+const half = (degrees) => Math.tan((degrees * Math.PI) / 360);
+const stepBack = (lens) => half(PLAIN) / half(lens);
 
 /** Anything this wide is a building; thinner things are trees, and may pass between. */
 const BUILDING = 2.2;
@@ -24,7 +40,7 @@ function wayOut(from, to) {
 }
 
 export function createChaseCamera() {
-  const eye = new THREE.PerspectiveCamera(58, 1, 0.3, 4200);
+  const eye = new THREE.PerspectiveCamera(PLAIN, 1, 0.3, 4200);
   const chase = {
     eye,
     yaw: 0,
@@ -32,23 +48,32 @@ export function createChaseCamera() {
     zoom: 1,
     /** Shaking, 0 to 1, fades by itself: landings, quakes, sneezes. */
     shake: 0,
+    /** Seconds since the mouse last moved it. */
     idle: 9,
   };
   const target = new THREE.Vector3();
   const want = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
   let distance = 8;
+  let lens = PLAIN;
   let clear = 1;
   let aside = 0;
+  /** Seconds of standing still, and how far the long lens is in, 0 to 1. */
   let still = 0;
+  let rest = 0;
   let gaze = 0;
   let fresh = true;
+  let glance = null;
+  let swoop = null;
 
   /** Forget where the camera was: the next frame starts in place instead of flying there. */
   chase.cut = (yaw = chase.yaw, pitch = 0.24) => {
     chase.yaw = yaw;
     chase.pitch = pitch;
     fresh = true;
+    glance = null;
+    still = 0;
+    rest = 0;
   };
 
   chase.resize = (width, height) => {
@@ -56,7 +81,67 @@ export function createChaseCamera() {
     eye.updateProjectionMatrix();
   };
 
-  /** `who` is { x, y, z, heading, speed, mode, toward } with mode one of foot, bed, air, carried, fly, lift. */
+  /** Turn to look at something for a while: a point { x, y, z }. Whoever is walking, or looking round, keeps their own view. */
+  chase.glance = (point, seconds) => { glance = { point, left: seconds }; };
+
+  /** Fly here from wherever the camera is hanging now. */
+  chase.swoop = (seconds) => {
+    swoop = { t: 0, seconds, at: eye.position.clone(), turn: eye.quaternion.clone(), lens: eye.fov };
+    fresh = true;
+  };
+  Object.defineProperty(chase, 'swooping', { get: () => swoop !== null });
+
+  const ease = (key, to, rate, dt) => {
+    const by = 1 - Math.exp(-rate * dt);
+    chase[key] = key === 'yaw' ? chase.yaw + angleDelta(chase.yaw, to) * by : lerp(chase[key], to, by);
+  };
+
+  /** Where it turns by itself, once the mouse has been left alone for a while. */
+  function turn(dt, who, pace) {
+    const { mode, heading, speed } = who;
+    if (glance) {
+      glance.left -= dt;
+      const { x, y, z } = glance.point;
+      if (glance.left > 0 && chase.idle > 0.6 && !(mode === 'foot' && pace > 1)) {
+        ease('yaw', Math.atan2(x - who.x, z - who.z), 2.4, dt);
+        ease('pitch', clamp(-Math.atan2(y - who.y, Math.hypot(x - who.x, z - who.z)) * 0.5, -0.2, 0.2), 2, dt);
+        return;
+      }
+      if (glance.left <= 0) glance = null;
+    }
+    if (mode === 'carried') {
+      // Up on her hand, look where its fingers point, from high enough to see over the knuckles.
+      const back = smoothstep(0.6, 1.6, chase.idle);
+      ease('yaw', heading, 3.4 * back, dt);
+      ease('pitch', 0.48, 2.2 * back, dt);
+    } else if ((mode === 'bed' || mode === 'fly') && pace > 2.5) {
+      const back = smoothstep(0.7, 2.2, chase.idle) * smoothstep(2, 9, pace);
+      ease('yaw', speed < -1 ? heading + Math.PI : heading, 3.1 * back, dt);
+      ease('pitch', mode === 'fly' ? 0.2 : 0.19, 1.4 * back, dt);
+    } else if (mode === 'glide') {
+      // Under the seed, look down over what lies ahead.
+      const back = smoothstep(0.8, 2.4, chase.idle);
+      ease('yaw', heading, 0.9 * back, dt);
+      ease('pitch', 0.3, 1.1 * back, dt);
+    } else if (mode === 'foot' && pace > 1 && chase.idle > 2.5) {
+      ease('yaw', heading, 0.55 * Math.abs(Math.cos(angleDelta(chase.yaw, heading) / 2)), dt);
+    } else if (rest > 0.02 && chase.idle > 2.5) {
+      // At rest, the horizon comes down into the picture. Which way to look is yours to say.
+      ease('pitch', 0.075, 1.1 * rest, dt);
+    }
+  }
+
+  /** Never under the hill: how far the camera has to rise over whatever is between it and Pim. */
+  function overTheHill() {
+    let raise = 0;
+    for (const t of [1, 0.75, 0.5]) {
+      const [x, y, z] = ['x', 'y', 'z'].map((axis) => lerp(target[axis], eye.position[axis], t));
+      raise = Math.max(raise, (heightAt(x, z) + 1.1 - y) / t);
+    }
+    return raise;
+  }
+
+  /** `who` is { x, y, z, heading, speed, mode }: `mode` is one of the FRAMES. */
   chase.step = (dt, who, look) => {
     chase.idle += dt;
     if (Math.abs(look.x) + Math.abs(look.y) > 0.5) {
@@ -66,65 +151,43 @@ export function createChaseCamera() {
     }
     if (look.wheel) chase.zoom = clamp(chase.zoom * (1 + look.wheel * 0.09), 0.6, 2.2);
 
-    const riding = who.mode === 'bed' || who.mode === 'fly';
+    const frame = FRAMES[who.mode];
     const pace = Math.abs(who.speed);
-    if (riding && pace > 2.5) {
-      const back = smoothstep(0.7, 2.2, chase.idle) * smoothstep(2, 9, pace);
-      const behind = who.speed < -1 ? who.heading + Math.PI : who.heading;
-      chase.yaw += angleDelta(chase.yaw, behind) * (1 - Math.exp(-3.1 * back * dt));
-      chase.pitch = lerp(chase.pitch, who.mode === 'fly' ? 0.2 : 0.23, 1 - Math.exp(-1.4 * back * dt));
-    } else if (who.mode === 'foot' && pace > 1 && chase.idle > 2.5) {
-      chase.yaw += angleDelta(chase.yaw, who.heading) * (1 - Math.exp(-0.55 * dt)) * Math.abs(Math.cos(angleDelta(chase.yaw, who.heading) / 2));
-    }
+    still = pace < 0.4 && frame.rest ? still + dt : 0;
+    rest = damp(rest, smoothstep(0.6, 2.4, still) * smoothstep(0.55, 1, clear), still > 0 ? 1.5 : 3.4, dt);
+    if (!fresh) turn(dt, who, pace);
 
-    // Up on her hand, stand well back: it is as big as a village, and it knows where it is going.
-    if (who.mode === 'carried') {
-      chase.yaw += angleDelta(chase.yaw, who.toward) * (1 - Math.exp(-0.9 * smoothstep(0.6, 2, chase.idle) * dt));
-      chase.pitch = lerp(chase.pitch, 0.3, 1 - Math.exp(-1.2 * dt));
-    }
+    const open = frame.lens + smoothstep(10, 34, pace) * 14;
+    const wantLens = lerp(open, frame.rest ?? open, rest);
+    lens = fresh ? wantLens : damp(lens, wantLens, who.mode === 'carried' ? 1.6 : 3, dt);
+    const far = (frame.back + (who.mode === 'bed' ? pace * 0.13 : 0)) * chase.zoom;
+    distance = fresh ? far : damp(distance, far, who.mode === 'carried' ? 1.5 : 2.6, dt);
+    const back = distance * stepBack(lens);
 
-    const far = { foot: 7.4, glide: 12, lift: 11, air: 15, carried: 70, bed: 10.6 + pace * 0.13, fly: 17 }[who.mode] * chase.zoom;
-    distance = fresh ? far : damp(distance, far, 2.6, dt);
-    const lift = { bed: 2.7, fly: 2.7, glide: 2.5 }[who.mode] ?? 1.7;
-    want.set(who.x, who.y + lift, who.z);
-    if (fresh) target.copy(want);
+    want.set(who.x, who.y + frame.over, who.z);
+    if (fresh || target.distanceTo(want) > 30) target.copy(want);
     else {
-      target.x = damp(target.x, want.x, 16, dt);
-      target.z = damp(target.z, want.z, 16, dt);
-      target.y = damp(target.y, want.y, who.mode === 'air' ? 9 : 7, dt);
-      if (target.distanceTo(want) > 30) target.copy(want);
+      const tied = who.mode === 'carried' ? 60 : 16;
+      target.x = damp(target.x, want.x, tied, dt);
+      target.z = damp(target.z, want.z, tied, dt);
+      target.y = damp(target.y, want.y, who.mode === 'carried' ? 60 : who.mode === 'air' ? 9 : 7, dt);
     }
 
-    // Under the seed, look down over what lies ahead.
-    if (who.mode === 'glide') {
-      const back = smoothstep(0.8, 2.4, chase.idle);
-      chase.yaw += angleDelta(chase.yaw, who.heading) * (1 - Math.exp(-0.9 * back * dt));
-      chase.pitch = lerp(chase.pitch, 0.3, 1 - Math.exp(-1.1 * back * dt));
-    }
-
-    // On foot Pim walks a little left of the middle. Stand still, and the camera steps further aside to frame
-    // what lies ahead.
-    still = pace < 0.4 && who.mode === 'foot' ? still + dt : 0;
-    const wantAside = who.mode === 'foot' ? lerp(0.7, 1.45, smoothstep(0.7, 2.2, still)) * Math.min(1, chase.zoom) : who.mode === 'glide' ? 2.4 * chase.zoom : 0;
+    // On foot Pim walks a little left of the middle, and at rest stands further aside, to leave the view to the view.
+    const wantAside = (who.mode === 'foot' ? lerp(0.6, 0.35, rest) : who.mode === 'glide' ? 2.4 : 0) * chase.zoom;
     aside = fresh ? wantAside : damp(aside, wantAside, 2.4, dt);
-    const flat = Math.cos(chase.pitch) * distance;
+    const flat = Math.cos(chase.pitch) * back;
     const sideX = -Math.cos(chase.yaw) * aside;
     const sideZ = Math.sin(chase.yaw) * aside;
-    eye.position.set(target.x + sideX - Math.sin(chase.yaw) * flat, target.y + Math.sin(chase.pitch) * distance, target.z + sideZ - Math.cos(chase.yaw) * flat);
-    // Never under the hill: rise over whatever is between the camera and Pim.
-    let raise = 0;
-    for (const t of [1, 0.75, 0.5]) {
-      const px = lerp(target.x, eye.position.x, t);
-      const pz = lerp(target.z, eye.position.z, t);
-      const py = lerp(target.y, eye.position.y, t);
-      raise = Math.max(raise, (heightAt(px, pz) + 1.1 - py) / t);
-    }
+    eye.position.set(target.x + sideX - Math.sin(chase.yaw) * flat, target.y + Math.sin(chase.pitch) * back, target.z + sideZ - Math.cos(chase.yaw) * flat);
+    const raise = overTheHill();
     eye.position.y += Math.max(0, raise);
     // And look out over the slope, not down at it: the whole of her lies ahead.
-    gaze = fresh ? raise * 0.7 : damp(gaze, raise * 0.7, 4, dt);
+    const out = raise * 0.7 + (frame.out ?? 0) * chase.zoom;
+    gaze = fresh ? out : damp(gaze, out, frame.out ? 2 : 4, dt);
     // Nor inside a house: come in closer until nothing is in the way, then ease back out.
-    const open = wayOut(target, eye.position);
-    clear = fresh || open < clear ? open : damp(clear, open, 2.2, dt);
+    const room = wayOut(target, eye.position);
+    clear = fresh || room < clear ? room : damp(clear, room, 2.2, dt);
     if (clear < 1) {
       eye.position.lerpVectors(target, eye.position, clear);
       eye.position.y += 3.6 * smoothstep(0.5, 0.1, clear); // back to a wall: look down from above instead
@@ -135,10 +198,18 @@ export function createChaseCamera() {
     const now = performance.now() / 1000;
     lookAt.set(target.x + sideX + Math.sin(now * 47) * s, target.y + gaze + Math.sin(now * 53 + 1) * s, target.z + sideZ + Math.sin(now * 41 + 2) * s);
     eye.lookAt(lookAt);
-    const fov = 58 + smoothstep(10, 34, pace) * 13;
-    const next = fresh ? fov : damp(eye.fov, fov, 3, dt);
-    if (Math.abs(next - eye.fov) > 0.01) {
-      eye.fov = next;
+    let shown = lens;
+    if (swoop) {
+      swoop.t = Math.min(1, swoop.t + dt / swoop.seconds);
+      const k = smoothstep(0, 1, smoothstep(0, 1, swoop.t));
+      eye.position.lerpVectors(swoop.at, eye.position, k);
+      eye.position.y = Math.max(eye.position.y, heightAt(eye.position.x, eye.position.z) + lerp(9, 1.1, k));
+      eye.quaternion.slerpQuaternions(swoop.turn, eye.quaternion, k);
+      shown = lerp(swoop.lens, lens, k);
+      if (swoop.t >= 1) swoop = null;
+    }
+    if (Math.abs(shown - eye.fov) > 0.01) {
+      eye.fov = shown;
       eye.updateProjectionMatrix();
     }
     fresh = false;

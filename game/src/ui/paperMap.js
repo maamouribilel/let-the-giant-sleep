@@ -147,19 +147,17 @@ export function drawHand(pen, rest, scale, weight, color, fill = null) {
   pen.setLineDash([]);
 }
 
-/** A quarter of her whose bedpost lamp is not lit yet: still in the night, with what is lost there to be found. */
+/** A corner of her whose bedpost lamp is not lit yet: the night comes in over it from the post, and hides what is lost there. */
 export function shadeQuarter(pen, post, scale) {
   const [mu, mv] = toMap(0, 0);
   const [wide, tall] = [post.x > 0 ? PORTRAIT.width - mu : mu, post.z > 0 ? PORTRAIT.height - mv : mv];
-  const [u, v] = [post.x > 0 ? mu : 0, post.z > 0 ? mv : 0];
+  const [u, v] = [post.x > 0 ? PORTRAIT.width : 0, post.z > 0 ? PORTRAIT.height : 0].map((n) => n * scale);
+  const night = pen.createRadialGradient(u, v, 0, u, v, Math.min(wide, tall) * scale);
+  [[0, '#5a5499'], [0.55, '#a7a1d8'], [1, '#ffffff']].forEach((stop) => night.addColorStop(...stop));
   pen.save();
   pen.globalCompositeOperation = 'multiply';
-  const night = pen.createRadialGradient((post.x > 0 ? PORTRAIT.width : 0) * scale, (post.z > 0 ? PORTRAIT.height : 0) * scale, 0, (post.x > 0 ? PORTRAIT.width : 0) * scale, (post.z > 0 ? PORTRAIT.height : 0) * scale, Math.hypot(wide, tall) * scale);
-  night.addColorStop(0, '#4a4392');
-  night.addColorStop(0.75, '#7a72c0');
-  night.addColorStop(1, '#a49bdc');
   pen.fillStyle = night;
-  pen.fillRect(u * scale, v * scale, wide * scale, tall * scale);
+  pen.fillRect(post.x > 0 ? mu * scale : 0, post.z > 0 ? mv * scale : 0, wide * scale, tall * scale);
   pen.restore();
 }
 
@@ -338,7 +336,7 @@ export function nameHand(pen, rest, scale, words, fill, taken, at = [34, 0]) {
 }
 
 /** How many places are named at once, the biggest of them first, and the room each name keeps round it. */
-const NAMED = 8;
+const NAMED = 7;
 const BIGGEST_FIRST = [...PLACES].sort((a, b) => (b.r ?? 0) - (a.r ?? 0));
 const ROOM = 9;
 
@@ -348,16 +346,15 @@ export function letterMap(pen, scale, found, taken = []) {
   const free = (a) => boxes.every((b) => a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  const regions = [['THE HAIR', -716, 26, -Math.PI / 2, 30], ...COUNTIES.map(({ name, x, z }) => [name, x, z, 0, 26]), ['NIGHTSHIRT', -262, -70, 0, 26], ['SOUTH MEADOW', 330, 412, 0, 28], ['NORTH MEADOW', -80, -424, 0, 28], ['THE FOOT', 664, 116, Math.PI / 2, 28]];
-  for (const [text, x, z, turn, size] of regions) {
-    if (size === 0) continue;
+  const regions = [['THE HAIR', -716, 26, -Math.PI / 2, 30], ...COUNTIES.map(({ name, x, z }) => [name, x, z, 0, 24, true]), ['NIGHTSHIRT', -262, -70, 0, 26], ['SOUTH MEADOW', 330, 412, 0, 28], ['NORTH MEADOW', -80, -424, 0, 28], ['THE FOOT', 664, 116, Math.PI / 2, 28]];
+  for (const [text, x, z, turn, size, onQuilt] of regions) {
     const [u, v] = toMap(x, z);
     pen.save();
     pen.translate(u * scale, v * scale);
     pen.rotate(turn);
     pen.font = `italic ${Math.round(size * scale)}px Georgia, serif`;
     if ('letterSpacing' in pen) pen.letterSpacing = `${Math.round(size * 0.28 * scale)}px`;
-    pen.fillStyle = 'rgba(48, 30, 44, 0.5)';
+    pen.fillStyle = onQuilt ? 'rgba(255, 246, 226, 0.5)' : 'rgba(48, 30, 44, 0.42)';
     pen.fillText(text, 0, 0);
     if ('letterSpacing' in pen) pen.letterSpacing = '0px';
     pen.restore();

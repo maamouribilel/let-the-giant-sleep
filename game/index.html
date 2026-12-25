@@ -7,6 +7,7 @@
 <meta name="description" content="An open world on a sleeping giant. Sail a bed on her breath, choose quiet roads or quick ones, and settle five troubles before she wakes.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/ui/style.css">
+<link rel="stylesheet" href="./src/ui/glass.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
@@ -16,8 +17,8 @@
   <div id="place-names" aria-hidden="true"></div>
 
   <header id="top-left">
-    <div id="headline" hidden><h1>Let the Giant Sleep</h1><p>She is the whole world, a mile of her. <b>Wake her, and the map moves.</b></p></div>
-    <section id="task" aria-live="polite">
+    <div id="headline" hidden><h1>Let the Giant Sleep</h1><p>She is the whole world. <b>Wake her, and the map moves.</b></p></div>
+    <section id="task" class="night" aria-live="polite">
       <div id="task-icon"></div>
       <div>
         <div id="task-head"><h2 id="task-title"></h2><div id="task-gauge" hidden><i><b id="gauge-fill"></b></i><span id="gauge-value"></span></div></div>
@@ -26,7 +27,7 @@
     </section>
   </header>
 
-  <section id="hoop"><canvas id="hoop-map" width="640" height="406"></canvas><p id="tally"></p></section>
+  <section id="hoop"><canvas id="hoop-map" width="678" height="430"></canvas><p id="tally"></p></section>
 
   <section id="ways" class="ways" aria-label="Three ways to go"></section>
 
@@ -39,25 +40,30 @@
   </section>
 
   <section id="sleep">
-    <svg viewBox="0 0 160 96" aria-hidden="true">
+    <svg id="eye" viewBox="0 0 160 96" aria-hidden="true">
       <defs><clipPath id="eye-opening"><path id="eye-hole"/></clipPath></defs>
       <path id="eye-skin" d="M6 48 Q80 -34 154 48 Q80 112 6 48 Z"/>
       <g clip-path="url(#eye-opening)"><rect width="160" height="96" fill="#fffaf0"/><circle cx="80" cy="46" r="25" fill="#4f8f7a"/><circle cx="80" cy="46" r="12" fill="#1f1a26"/><circle cx="88" cy="38" r="5" fill="#fff"/></g>
       <path id="eye-lid" class="lash-line"/><path id="eye-lashes" class="lash-line"/>
     </svg>
-    <p><strong id="stir-name"></strong><i><b id="stir-fill"></b></i><span id="moons"></span><span id="moons-deep"></span></p>
+    <p><strong id="stir-name"></strong><span id="moons"></span></p>
+    <i id="stir-bar"><b id="stir-fill"></b></i>
   </section>
 
   <ol id="news" class="lines"></ol>
 
-  <div id="bubble" class="cloth" hidden><strong></strong><span></span></div>
+  <div id="bubble" hidden><strong></strong><span></span></div>
   <div id="voices">
-    <div id="prompt" hidden><kbd>E</kbd><span></span></div>
     <div id="spoken" hidden><strong></strong><span></span></div>
+    <div id="prompt" hidden><kbd>E</kbd><span></span></div>
   </div>
-  <div id="hint" class="cloth" hidden></div>
+  <div id="hint" hidden></div>
   <div id="toasts"></div>
   <div id="banner" hidden><h1></h1><p></p></div>
+  <div id="cinema" aria-hidden="true">
+    <svg id="hush" viewBox="-64 -64 128 128"><circle class="sky" r="60"/><circle id="hush-moon" r="0"/><circle class="rim" r="44" pathLength="60"/></svg>
+    <p id="scene-line"></p>
+  </div>
 </div>
 
 <section id="world-map" hidden aria-label="Map of the giant">

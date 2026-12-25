@@ -23,6 +23,9 @@ export const runsUnder = (route, lies) => route.points.some((p) => lies(p.x, p.z
 
 /** The moments of a reach, in seconds from when her hand lets go of the land. */
 export const LIFTED = 1.9;
+/** With somebody aboard she stops here a while, before her own face. Most take about so long over it. */
+export const FACE_TO_FACE = 2.4;
+export const LINGERS = 3.5;
 export const TURNS = 3.1;
 export const OVER = 4.7;
 export const FALLS = 6;

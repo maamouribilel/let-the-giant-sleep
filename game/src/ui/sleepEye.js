@@ -1,5 +1,5 @@
-// Her eye. Shut while she sleeps; every noise she feels lifts the lid a little. Under it, how many moons
-// deep she still sleeps.
+// Her eye. Shut while she sleeps; every noise she feels lifts the lid a little. Beside it, how many moons deep
+// she still sleeps, and along the foot of it the noise she has heard so far.
 import { MOONS } from '../giant/noiseStirsHer.js';
 import { clamp, damp, lerp } from '../util/math.js';
 import { icon } from './icons.js';
@@ -21,23 +21,30 @@ function draw(open) {
   $('eye-lashes').setAttribute('d', lashes);
 }
 
+/** What to call it: how loud the night is to her, or while all is quiet, how deep she sleeps. */
+function nameOf({ hand, stir, night }) {
+  if (hand.going) return 'She itches!';
+  if (stir.level > 60) return 'She is stirring!';
+  if (stir.level > 26) return 'Half asleep';
+  return night.done ? 'Fast asleep' : `${night.moons} ${night.moons === 1 ? 'moon' : 'moons'} of sleep`;
+}
+
 export function createSleepEye() {
   let open = 0;
   let shown = '';
   let moons = -1;
   return {
     step(dt, game) {
-      const reaching = Boolean(game.hand.going);
-      const level = reaching ? 100 : game.stir.level;
-      open = damp(open, clamp(level / 100, 0, 1) * (game.night.done ? 0 : 1), 6, dt);
+      const { stir, night, hand } = game;
+      const level = hand.going ? 100 : stir.level;
+      open = damp(open, clamp(level / 100, 0, 1) * (night.done ? 0 : 1), 6, dt);
       draw(open);
       $('stir-fill').style.width = `${level}%`;
-      const name = reaching ? 'She itches!' : level > 60 ? 'She is stirring!' : level > 26 ? 'Half asleep' : game.night.settled.size >= 4 ? 'Fast asleep' : 'Asleep';
+      const name = nameOf(game);
       if (name !== shown) $('stir-name').textContent = shown = name;
-      if (moons !== game.night.moons) {
-        moons = game.night.moons;
+      if (moons !== night.moons) {
+        moons = night.moons;
         $('moons').innerHTML = Array.from({ length: MOONS }, (_, i) => `<span class="${i < moons ? 'have' : ''}">${icon('moon')}</span>`).join('');
-        $('moons-deep').textContent = `${moons} ${moons === 1 ? 'moon' : 'moons'} of sleep`;
       }
       $('sleep').className = level > 60 ? 'restless' : level > 26 ? 'dozing' : '';
     },

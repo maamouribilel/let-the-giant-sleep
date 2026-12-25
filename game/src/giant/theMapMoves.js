@@ -2,7 +2,7 @@
 // and stays there: what lay under it is open again, what lies under it now is shut, and the ground, the
 // roads, the planner and the paper map all follow. With too few moons of sleep left she turns right over.
 import { REACH_COSTS } from './noiseStirsHer.js';
-import { roadOf } from './sevenHandRests.js';
+import { palmOf, roadOf } from './sevenHandRests.js';
 
 const sentence = (words) => words[0].toUpperCase() + words.slice(1);
 
@@ -40,7 +40,11 @@ export function createMapMoves(game, { planner, land, home }) {
         night.told.carried = true;
         game.say('', 'You are on the back of her hand, and it is taking you with it. Hold on!');
       }
-    } else if (!night.told.reach) {
+    } else {
+      const [x, z] = palmOf(hand.going);
+      chase.glance({ x, y: heightAt(x, z) + 60, z }, 5);
+    }
+    if (game.mode !== 'carried' && !night.told.reach) {
       night.told.reach = true;
       game.say('', `She itches ${hand.going.itches}! Her hand will come down where the red one is, and stay there.`);
     }
@@ -67,6 +71,7 @@ export function createMapMoves(game, { planner, land, home }) {
   function handLands() {
     chase.shake = 1.5;
     stir.level = 6;
+    hand.landedAt = night.seconds;
     sound.play('handFalls');
     const [px, pz] = [hand.rest.wrist[0], hand.rest.wrist[1]];
     for (const [dx, dz] of [[0, 0], [40, 24], [-30, 30], [46, -26], [90, 0]]) game.motes.burst(px + dx, heightAt(px + dx, pz + dz) + 2, pz + dz, '#fff1dc', 26, 13);

@@ -18,6 +18,16 @@ const set = (id, text) => {
 };
 
 /** `onPick(way)` hears which way was clicked. */
+/** What stands under the picture while she holds you up before her face, and how big the full moon is. */
+const TUNE_WORDS = {
+  waits: 'Face to face. Hold <kbd>F</kbd> to hum, and let go when the moon is <b>full</b>',
+  hums: 'Let go when the moon is <b>full</b>',
+  hushed: 'She sighs, and sleeps <b>one moon deeper</b>',
+  soon: 'Too soon. She only sniffs',
+  late: 'Too late. She only sniffs',
+};
+const FULL_MOON = 44;
+
 export function createHud(portrait, onPick) {
   const words = createWords();
   const hoop = createHoopMap(portrait);
@@ -32,12 +42,15 @@ export function createHud(portrait, onPick) {
   let shownTask = '';
   let boxes = [];
   let sinceBoxes = 1;
+  let sceneLine = '';
 
   const hud = {
     ...words,
     hoop,
     show(on) { $('hud').hidden = !on; },
     away(on) { $('hud').classList.toggle('away', on); },
+    /** The first look round, while the camera is still flying in: her name in the sky, and nothing else yet. */
+    opening(on) { $('hud').classList.toggle('opening', on); },
     /** Said over their head by whoever is there to say it, or else just written on the glass. */
     speak(who, line, game) {
       if (!bubble.say(who, line, game.villagers.people, game.at)) words.say(who, line);
@@ -48,7 +61,7 @@ export function createHud(portrait, onPick) {
     ending(night, { buttons, places, letters }) {
       $('ending').hidden = false;
       $('ending-line').textContent = night.wakings === 0 ? 'She slept right through, and never knew you were there.' : `She reached for you ${night.wakings === 1 ? 'once' : `${night.wakings} times`}, and sleeps ${night.moons} ${night.moons === 1 ? 'moon' : 'moons'} deep.`;
-      const rows = [['The night took', formatClock(night.seconds)], ['Distance covered', `${(night.metres / 1000).toFixed(1)} km`], ['Troubles settled', '5 of 5'], ['Lost buttons', `${night.buttons.size} of ${buttons}`], ['Letters delivered', letters.join(' of ')], ['Places found', `${night.found.size} of ${places}`]];
+      const rows = [['The night took', formatClock(night.seconds)], ['Distance covered', `${(night.metres / 1000).toFixed(1)} km`], ['Troubles settled', '5 of 5'], ['Lost buttons', `${night.buttons.size} of ${buttons}`], ['Letters delivered', letters.join(' of ')], ['Places found', `${night.found.size} of ${places}`], ['Rides on her hand', `${night.rides}${night.hushes ? `, ${night.hushes} hushed` : ''}`]];
       $('ending-tally').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
       hud.away(true);
       document.exitPointerLock?.();
@@ -76,15 +89,25 @@ export function createHud(portrait, onPick) {
     ways.step(dt, game);
   }
 
-  /** Where words already stand on the glass, measured now and then, so names in the world do not run into them. */
+  /** Where words already stand on the glass, measured now and then, so that no flag in the world runs into them. */
   function measure(dt) {
     sinceBoxes += dt;
     if (sinceBoxes < 0.5) return;
     sinceBoxes = 0;
-    boxes = [...document.querySelectorAll('#headline h1, #headline p, #task, #hoop, #ways, #wind, #sleep, #banner, #toasts div, #spoken, #prompt, #hint, #bubble')].filter((el) => el.offsetWidth > 0)
-      .map((el) => el.getBoundingClientRect());
+    boxes = [...document.querySelectorAll('#headline, #task, #hoop, #ways, #wind, #sleep, #news, #banner, #toasts div, #spoken, #prompt, #hint, #bubble')].filter((el) => el.offsetWidth > 0)
+      .map((el) => el.getBoundingClientRect()).map((b) => [b.left, b.top, b.right, b.bottom]);
   }
-  const blocked = (x, y) => boxes.some((b) => x > b.left - 95 && x < b.right + 95 && y > b.top - 4 && y < b.bottom + 52);
+
+  /** While she carries you there is nothing to press and nothing to choose: the glass clears, and only says where to. */
+  function scene({ mode, hand, ride: { tune } }) {
+    const carried = mode === 'carried' && hand.going;
+    $('hud').classList.toggle('scene', Boolean(carried));
+    if (!carried) return;
+    const line = TUNE_WORDS[tune.state] ?? `Riding her hand to <b>${hand.going.near}</b>`;
+    if (line !== sceneLine) $('scene-line').innerHTML = sceneLine = line;
+    $('hush').setAttribute('class', tune.state ?? '');
+    $('hush-moon').setAttribute('r', (FULL_MOON * tune.full).toFixed(1));
+  }
 
   hud.step = (dt, game, time) => {
     words.step(dt);
@@ -98,6 +121,7 @@ export function createHud(portrait, onPick) {
     }
     wind.step(game);
     eye.step(dt, game);
+    scene(game);
     sinceMap += dt;
     if (sinceMap > 0.06) {
       showTask(sinceMap, game);
@@ -108,7 +132,7 @@ export function createHud(portrait, onPick) {
       if (count !== counted) $('tally').innerHTML = counted = count;
     }
     measure(dt);
-    names.step(dt, game, blocked);
+    names.step(dt, game, boxes);
   };
   return hud;
 }
